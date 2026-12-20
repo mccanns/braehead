@@ -2,7 +2,7 @@
   "_comment": "Configuration for the Braehead / Millholm Gorge Coal Seams VR & Desktop 3D Viewer",
   "model": {
     "url": "braehead_quest.glb",
-    "version": "2026-12-20-1"
+    "version": "2026-12-20-2"
   },
   "graphics": {
     "antialias": true,
@@ -26,8 +26,9 @@
       "maxScale": 0.015
     },
     "human": {
-      "rigPos": { "x": 180.0, "y": 35.0, "z": -120.0 },
-      "rigRotY": 75,
+      "rigPos": { "x": 542.8, "y": 245.1, "z": 177.9 },
+      "rigRotX": -23,
+      "rigRotY": 72,
       "corridorWalk": false,
       "corridorEyeHeight": 1.25
     }

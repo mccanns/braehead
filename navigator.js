@@ -303,7 +303,7 @@ AFRAME.registerComponent('dual-mode-navigator', {
 
     const camEl = document.createElement('a-entity');
     camEl.id = 'camera';
-    camEl.setAttribute('camera', '');
+    camEl.setAttribute('camera', 'near: 0.25; far: 5000');
     camEl.setAttribute('look-controls', 'enabled: false; magicWindowTrackingEnabled: false');
     camEl.setAttribute('position', '0 0 0');
     rigEl.appendChild(camEl);
@@ -400,10 +400,16 @@ AFRAME.registerComponent('dual-mode-navigator', {
         layer.meshes.forEach((m) => { m.visible = layer.visible; });
       }
       const op = layer.hasOpacity ? layer.opacity : 1.0;
+      const isOverlay = layer.key !== 'surface';
       layer.materials.forEach((mat) => {
         mat.opacity = op;
         mat.transparent = op < 0.999;
         mat.depthWrite = op >= 0.999;
+        if (isOverlay) {
+          mat.polygonOffset = true;
+          mat.polygonOffsetFactor = -2;
+          mat.polygonOffsetUnits = -2;
+        }
         mat.needsUpdate = true;
       });
     };
@@ -1108,10 +1114,31 @@ AFRAME.registerComponent('dual-mode-navigator', {
     bindGrip(rightHand, 'right');
 
     const toggleMode = () => {
+      if (this.mode === 'tabletop' && !isHeadsetPresenting()) {
+        this.mineObj.updateMatrixWorld(true);
+        const worldCam = this.rigObj.position.clone();
+        const localCam = this.mineObj.worldToLocal(worldCam);
+        const invMineQuat = this.mineObj.quaternion.clone().invert();
+        const localQuat = invMineQuat.multiply(this.rigObj.quaternion.clone());
+        const eul = new THREE.Euler().setFromQuaternion(localQuat, 'YXZ');
+
+        this.mode = 'human';
+        setMobileGyro(true);
+        this.mineObj.scale.set(1, 1, 1);
+        this.mineObj.position.set(0, 0, 0);
+        this.mineObj.rotation.set(0, 0, 0);
+        this.rigObj.rotation.order = 'YXZ';
+        this.rigObj.position.copy(localCam);
+        this.rigObj.rotation.set(eul.x, eul.y, 0);
+        this.camObj.rotation.set(0, 0, 0);
+        this.updateHudText();
+        return;
+      }
       this.mode = (this.mode === 'tabletop') ? 'human' : 'tabletop';
       setMobileGyro(this.mode === 'human');
       this.applyDefaultView();
     };
+
     rightHand.addEventListener('abuttondown', toggleMode);
     leftHand.addEventListener('xbuttondown', toggleMode);
     rightHand.addEventListener('bbuttondown', this.applyDefaultView);
