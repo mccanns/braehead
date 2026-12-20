@@ -303,7 +303,7 @@ AFRAME.registerComponent('dual-mode-navigator', {
 
     const camEl = document.createElement('a-entity');
     camEl.id = 'camera';
-    camEl.setAttribute('camera', 'near: 0.25; far: 5000');
+    camEl.setAttribute('camera', 'near: 0.05; far: 5000');
     camEl.setAttribute('look-controls', 'enabled: false; magicWindowTrackingEnabled: false');
     camEl.setAttribute('position', '0 0 0');
     rigEl.appendChild(camEl);
@@ -875,7 +875,7 @@ AFRAME.registerComponent('dual-mode-navigator', {
       }
       if (hint) {
         hint.textContent = this.mode === 'tabletop'
-          ? 'Drag: Orbit · Right-Drag / Shift: Pan · Scroll: Zoom · Double-Click: Reset'
+          ? 'Drag: Orbit · Right-Drag / Shift / WASD: Pan Ground · Q/E: Height · Scroll: Zoom'
           : 'Drag: Look · WASD / Arrows: Move (Shift: Sprint) · Q/E: Down/Up · Double-Click: Reset';
       }
     };
@@ -948,6 +948,8 @@ AFRAME.registerComponent('dual-mode-navigator', {
       this.rigObj.rotation.order = 'YXZ';
       this.rigObj.rotation.set(phi - Math.PI * 0.5, theta, 0);
     };
+    this.syncOrbitCamera = syncOrbitCamera;
+
 
     const computeMineCenter = () => {
       const v = cfg.views.tabletop;
@@ -1207,10 +1209,11 @@ AFRAME.registerComponent('dual-mode-navigator', {
     if (btnSourcesClose) btnSourcesClose.addEventListener('click', () => toggleSources(false));
 
     const panOrbitTarget = (dx, dy) => {
-      const panScale = this.orbit.radius * 0.0014;
+      const panScale = this.orbit.radius * 0.0016;
       const right = new THREE.Vector3(Math.cos(this.orbit.theta), 0, -Math.sin(this.orbit.theta));
+      const forward = new THREE.Vector3(-Math.sin(this.orbit.theta), 0, -Math.cos(this.orbit.theta));
       this.orbit.target.addScaledVector(right, -dx * panScale);
-      this.orbit.target.y += dy * panScale;
+      this.orbit.target.addScaledVector(forward, -dy * panScale);
       syncOrbitCamera();
     };
 
@@ -1257,7 +1260,40 @@ AFRAME.registerComponent('dual-mode-navigator', {
       let ptrDown = false, ptrBtn = 0, lastX = 0, lastY = 0, pinchDist = 0, pinchMidX = 0, pinchMidY = 0;
       canvas.style.touchAction = 'none';
       canvas.addEventListener('contextmenu', (e) => e.preventDefault());
-      canvas.addEventListener('dblclick', () => { if (!isHeadsetPresenting()) this.applyDefaultView(); });
+      const focusRay = new THREE.Raycaster();
+      const focusNdc = new THREE.Vector2();
+      canvas.addEventListener('dblclick', (e) => {
+        if (isHeadsetPresenting()) return;
+        if (this.mode !== 'tabletop') {
+          this.applyDefaultView();
+          return;
+        }
+        const rect = canvas.getBoundingClientRect();
+        focusNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        focusNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        const threeCam = camEl.getObject3D('camera');
+        if (!threeCam) return;
+        threeCam.updateMatrixWorld(true);
+        focusRay.setFromCamera(focusNdc, threeCam);
+
+        const surfaceGroup = this.layerGroups.find((l) => l.key === 'surface');
+        const targets = (surfaceGroup && surfaceGroup.visible && surfaceGroup.meshes.length > 0)
+          ? surfaceGroup.meshes
+          : [this.mineObj];
+        const hits = focusRay.intersectObjects(targets, true).filter((h) => h.object.visible);
+
+        if (hits.length > 0) {
+          this.orbit.target.copy(hits[0].point);
+          this.orbit.radius = THREE.MathUtils.clamp(
+            Math.min(this.orbit.radius, hits[0].distance * 0.85),
+            0.08,
+            6.0
+          );
+          syncOrbitCamera();
+        } else {
+          this.applyDefaultView();
+        }
+      });
       canvas.addEventListener('pointerdown', (e) => { if (!isHeadsetPresenting()) { ptrDown = true; ptrBtn = e.button; lastX = e.clientX; lastY = e.clientY; } });
       window.addEventListener('pointerup', () => { ptrDown = false; });
       window.addEventListener('pointermove', (e) => {
@@ -1335,6 +1371,21 @@ AFRAME.registerComponent('dual-mode-navigator', {
     this.rightObj.getWorldPosition(rp);
 
     if (this.mode === 'tabletop') {
+      const inVr = Boolean(this.el.renderer && this.el.renderer.xr && this.el.renderer.xr.isPresenting);
+      if (!inVr) {
+        const keyX = (this.keys.d || this.keys.arrowright ? 1 : 0) - (this.keys.a || this.keys.arrowleft ? 1 : 0);
+        const keyZ = (this.keys.s || this.keys.arrowdown ? 1 : 0) - (this.keys.w || this.keys.arrowup ? 1 : 0);
+        const keyY = (this.keys.e ? 1 : 0) - (this.keys.q ? 1 : 0);
+        if (keyX !== 0 || keyZ !== 0 || keyY !== 0) {
+          const speed = this.orbit.radius * (this.keys.shift ? 2.4 : 1.1) * dt;
+          const right = new THREE.Vector3(Math.cos(this.orbit.theta), 0, -Math.sin(this.orbit.theta));
+          const forward = new THREE.Vector3(Math.sin(this.orbit.theta), 0, Math.cos(this.orbit.theta));
+          this.orbit.target.addScaledVector(right, keyX * speed);
+          this.orbit.target.addScaledVector(forward, keyZ * speed);
+          this.orbit.target.y += keyY * speed * 0.7;
+          if (this.syncOrbitCamera) this.syncOrbitCamera();
+        }
+      }
       if (Math.abs(this.rightStick.x) > c.stickDeadzone || Math.abs(this.rightStick.y) > c.stickDeadzone) {
         this.mineObj.position.x -= this.rightStick.x * c.tabletopMoveSpeed * dt;
         this.mineObj.position.y += this.rightStick.y * c.tabletopMoveSpeed * dt;
@@ -1413,4 +1464,5 @@ AFRAME.registerComponent('dual-mode-navigator', {
       }
     }
   }
+
 });
