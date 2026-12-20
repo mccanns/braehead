@@ -138,6 +138,7 @@ function buildLayerGroups(rootObj, layersCfg, savedPrefs) {
       subDefs = u.subLayers.map((s) => ({
         key: s.key,
         label: s.label,
+        color: s.color || null,
         regex: s.pattern ? new RegExp(s.pattern, 'i') : null,
         isFallback: Boolean(s.isFallback)
       }));
@@ -151,6 +152,7 @@ function buildLayerGroups(rootObj, layersCfg, savedPrefs) {
     const children = subDefs.map((s) => ({
       key: s.key,
       label: s.label,
+      color: s.color,
       regex: s.regex,
       isFallback: s.isFallback,
       defaultVisible: true,
@@ -568,10 +570,22 @@ AFRAME.registerComponent('dual-mode-navigator', {
               uiCtx.stroke();
             }
 
+            let labelX = cx + 42;
+            if (sub.color) {
+              uiCtx.beginPath();
+              uiCtx.arc(cx + 50, y, 8, 0, Math.PI * 2);
+              uiCtx.fillStyle = sub.color;
+              uiCtx.fill();
+              uiCtx.lineWidth = 1.5;
+              uiCtx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+              uiCtx.stroke();
+              labelX = cx + 66;
+            }
+
             uiCtx.fillStyle = active ? '#e2e8f0' : '#94a3b8';
             uiCtx.font = '500 22px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
             uiCtx.textAlign = 'left';
-            uiCtx.fillText(sub.label, cx + 42, y);
+            uiCtx.fillText(sub.label, labelX, y);
 
             hitBoxes.push({
               x: cx - 4, y: y - 22, w: colW, h: 44,

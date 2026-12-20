@@ -73,11 +73,11 @@
       "defaultOpacity": 1.00,
       "pattern": "seam|geordies|rough|main|sclutty|smithy",
       "subLayers": [
-        { "key": "smithy",   "label": "Smithy",   "pattern": "smithy" },
-        { "key": "sclutty",  "label": "Sclutty",  "pattern": "sclutty" },
-        { "key": "main",     "label": "Main",     "pattern": "main" },
-        { "key": "rough",    "label": "Rough",    "pattern": "rough" },
-        { "key": "geordies", "label": "Geordies", "pattern": "geordies" }
+        { "key": "smithy",   "label": "Smithy",   "pattern": "smithy",   "color": "#f5c80f" },
+        { "key": "sclutty",  "label": "Sclutty",  "pattern": "sclutty",  "color": "#23b94b" },
+        { "key": "main",     "label": "Main",     "pattern": "main",     "color": "#1e78ff" },
+        { "key": "rough",    "label": "Rough",    "pattern": "rough",    "color": "#e12823" },
+        { "key": "geordies", "label": "Geordies", "pattern": "geordies", "color": "#eb2d9b" }
       ]
     },
     "roads": {
