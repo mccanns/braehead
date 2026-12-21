@@ -125,11 +125,25 @@ function buildLayerGroups(rootObj, layersCfg, savedPrefs) {
     { key: 'faults', fallback: 'Faults', hasOpacity: true, defaultVisible: false, pat: 'fault|dyke|dike|throw|plane|fracture|slip' }
   ];
 
-  const groups = defs.map((d) => {
+    const groups = defs.map((d) => {
     const u = layersCfg[d.key] || {};
     const savedL = savedPrefs && savedPrefs.layers && savedPrefs.layers[d.key];
     const savedSubs = (savedL && savedL.children) || {};
+    const savedParts = (savedL && savedL.parts) || {};
     const initVis = u.defaultVisible !== undefined ? Boolean(u.defaultVisible) : d.defaultVisible;
+
+    const partToggles = Array.isArray(u.partToggles)
+      ? u.partToggles.map((p) => {
+          const defV = p.defaultVisible !== undefined ? Boolean(p.defaultVisible) : true;
+          return {
+            key: p.key,
+            label: p.label,
+            regex: new RegExp(p.pattern, 'i'),
+            defaultVisible: defV,
+            visible: typeof savedParts[p.key] === 'boolean' ? savedParts[p.key] : defV
+          };
+        })
+      : [];
 
     let subDefs = [];
     if (Array.isArray(u.subLayers)) {
@@ -179,11 +193,13 @@ function buildLayerGroups(rootObj, layersCfg, savedPrefs) {
       opacity: 1.0,
       regex: new RegExp(u.pattern || d.pat, 'i'),
       expanded: isExclusive,
+      partToggles,
       children,
       meshes: [],
       materials: []
     };
   });
+
 
   const seenMats = groups.map(() => new Set());
   const box = new THREE.Box3();
@@ -400,13 +416,20 @@ AFRAME.registerComponent('dual-mode-navigator', {
     });
 
     const applyLayerState = (layer) => {
+      const partAllowed = (mesh) => {
+        if (!layer.partToggles || layer.partToggles.length === 0) return true;
+        const tag = `${mesh.name || ''} ${(mesh.parent && mesh.parent.name) || ''}`;
+        const matched = layer.partToggles.find((pt) => pt.regex.test(tag));
+        return matched ? matched.visible : true;
+      };
+
       if (layer.children && layer.children.length > 0) {
         layer.children.forEach((sub) => {
-          const vis = layer.visible && sub.visible;
-          sub.meshes.forEach((m) => { m.visible = vis; });
+          const subVis = layer.visible && sub.visible;
+          sub.meshes.forEach((m) => { m.visible = subVis && partAllowed(m); });
         });
       } else {
-        layer.meshes.forEach((m) => { m.visible = layer.visible; });
+        layer.meshes.forEach((m) => { m.visible = layer.visible && partAllowed(m); });
       }
       const op = layer.hasOpacity ? layer.opacity : 1.0;
       const isOverlay = layer.key !== 'surface';
@@ -414,10 +437,14 @@ AFRAME.registerComponent('dual-mode-navigator', {
         mat.opacity = op;
         mat.transparent = op < 0.999;
         mat.depthWrite = op >= 0.999;
-        if (isOverlay) {
+        const mName = `${mat.name || ''}`;
+        const isOutcrop = layer.key === 'mine' && /outcrop/i.test(mName);
+        if (isOutcrop || layer.key === 'faults') {
           mat.polygonOffset = true;
           mat.polygonOffsetFactor = -2;
           mat.polygonOffsetUnits = -2;
+        } else {
+          mat.polygonOffset = false;
         }
         mat.needsUpdate = true;
       });
@@ -444,7 +471,8 @@ AFRAME.registerComponent('dual-mode-navigator', {
         if (layer.expanded && layer.children && layer.children.length > 0) {
           const cols = layer.exclusive ? 1 : 2;
           const subRows = Math.ceil(layer.children.length / cols);
-          calcY += subRows * 46 + 32;
+          const partExtra = (layer.partToggles && layer.partToggles.length > 0) ? 50 : 0;
+          calcY += subRows * 46 + 32 + partExtra;
         }
       });
       if (inVr) calcY += 58;
@@ -535,7 +563,7 @@ AFRAME.registerComponent('dual-mode-navigator', {
           }
         });
 
-        // Sub-layer expand pill (placed dynamically after the label text)
+        // Sub-layer expand pill
         let afterLabelX = labelX + labelW + 16;
         if (hasChildren) {
           const pillText = `${layer.expanded ? '▾' : '▸'} ${layer.subLabel || 'Filter'}`;
@@ -559,7 +587,7 @@ AFRAME.registerComponent('dual-mode-navigator', {
           afterLabelX = tx + tw + 20;
         }
 
-        // Opacity slider (starts cleanly after the pill)
+        // Opacity slider
         if (layer.hasOpacity) {
           const sx = Math.max(412, afterLabelX);
           const pctReserve = 72;
@@ -592,15 +620,17 @@ AFRAME.registerComponent('dual-mode-navigator', {
 
         y += 54;
 
-        // Sub-layers card (balanced top/bottom padding & top-to-bottom column order)
+        // Sub-layers card
         if (hasChildren && layer.expanded) {
           const cols = layer.exclusive ? 1 : 2;
           const total = layer.children.length;
           const subRows = Math.ceil(total / cols);
+          const hasParts = layer.partToggles && layer.partToggles.length > 0;
+          const partOffset = hasParts ? 50 : 0;
           const cardX = pad + 12;
           const cardW = W - (pad + 12) * 2;
           const cardTop = y - 14;
-          const cardH = subRows * 46 + 22;
+          const cardH = subRows * 46 + 22 + partOffset;
 
           roundRect(cardX, cardTop, cardW, cardH, 12);
           uiCtx.fillStyle = 'rgba(15, 23, 42, 0.55)';
@@ -611,11 +641,64 @@ AFRAME.registerComponent('dual-mode-navigator', {
 
           const colW = (cardW - 28 - (cols - 1) * 16) / cols;
 
+          // Optional top row for Outcrop Contours vs Underground Seams toggles
+          if (hasParts) {
+            const pColW = (cardW - 28 - (layer.partToggles.length - 1) * 16) / layer.partToggles.length;
+            layer.partToggles.forEach((pt, pi) => {
+              const px = cardX + 14 + pi * (pColW + 16);
+              const py = cardTop + 30;
+              const pActive = layer.visible && pt.visible;
+
+              roundRect(px, py - 13, 26, 26, 6);
+              uiCtx.fillStyle = pActive ? '#0ea5e9' : '#334155';
+              uiCtx.fill();
+              uiCtx.lineWidth = 1.5;
+              uiCtx.strokeStyle = pActive ? '#7dd3fc' : '#64748b';
+              uiCtx.stroke();
+              if (pActive) {
+                uiCtx.strokeStyle = '#0f172a';
+                uiCtx.lineWidth = 3;
+                uiCtx.beginPath();
+                uiCtx.moveTo(px + 5, py);
+                uiCtx.lineTo(px + 11, py + 6);
+                uiCtx.lineTo(px + 20, py - 6);
+                uiCtx.stroke();
+              }
+
+              uiCtx.fillStyle = pActive ? '#e0f2fe' : '#94a3b8';
+              uiCtx.font = '600 19px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+              uiCtx.textAlign = 'left';
+              uiCtx.fillText(pt.label, px + 36, py);
+
+              hitBoxes.push({
+                x: px - 4, y: py - 20, w: pColW, h: 40,
+                onClick: () => {
+                  if (!layer.visible) {
+                    layer.visible = true;
+                    pt.visible = true;
+                  } else {
+                    pt.visible = !pt.visible;
+                  }
+                  applyLayerState(layer);
+                  drawUi();
+                }
+              });
+            });
+
+            // Subtle divider between part toggles and individual seams
+            uiCtx.strokeStyle = 'rgba(148, 163, 184, 0.18)';
+            uiCtx.lineWidth = 1;
+            uiCtx.beginPath();
+            uiCtx.moveTo(cardX + 14, cardTop + 52);
+            uiCtx.lineTo(cardX + cardW - 14, cardTop + 52);
+            uiCtx.stroke();
+          }
+
           layer.children.forEach((sub, si) => {
             const col = cols === 1 ? 0 : Math.floor(si / subRows);
             const row = cols === 1 ? si : (si % subRows);
             const cx = cardX + 14 + col * (colW + 16);
-            const cy = cardTop + 34 + row * 46;
+            const cy = cardTop + 34 + partOffset + row * 46;
             const active = layer.visible && sub.visible;
 
             if (layer.exclusive) {
@@ -693,7 +776,6 @@ AFRAME.registerComponent('dual-mode-navigator', {
           y += 14;
         }
       });
-
 
       if (inVr) {
         roundRect(pad, y - 14, 34, 34, 8);
@@ -803,6 +885,12 @@ AFRAME.registerComponent('dual-mode-navigator', {
                 payload.layers[l.key].children[c.key] = c.visible;
               });
             }
+            if (l.partToggles && l.partToggles.length > 0) {
+              payload.layers[l.key].parts = {};
+              l.partToggles.forEach((pt) => {
+                payload.layers[l.key].parts[pt.key] = pt.visible;
+              });
+            }
           });
           try {
             window.localStorage.setItem(DEFAULTS_KEY, JSON.stringify(payload));
@@ -829,6 +917,11 @@ AFRAME.registerComponent('dual-mode-navigator', {
             if (l.children) {
               l.children.forEach((c) => {
                 c.visible = c.defaultVisible;
+              });
+            }
+            if (l.partToggles) {
+              l.partToggles.forEach((pt) => {
+                pt.visible = pt.defaultVisible;
               });
             }
             applyLayerState(l);

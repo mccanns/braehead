@@ -79,7 +79,11 @@
       "hasOpacity": true,
       "defaultVisible": true,
       "defaultOpacity": 1.00,
-      "pattern": "seam|sclutty|smithy|main|jewel|geordies",
+      "pattern": "seam|outcrop|sclutty|smithy|main|jewel|geordies",
+      "partToggles": [
+        { "key": "outcrops", "label": "Outcrop Contours", "pattern": "^Outcrop_", "defaultVisible": true },
+        { "key": "sheets",   "label": "Underground Seams", "pattern": "^Seam_",    "defaultVisible": true }
+      ],
       "subLayers": [
         { "key": "smithy",   "label": "Smithy",   "pattern": "smithy",   "color": "#f5c80f" },
         { "key": "sclutty",  "label": "Sclutty",  "pattern": "sclutty",  "color": "#23b94b" },
@@ -93,14 +97,15 @@
       "hasOpacity": false,
       "defaultVisible": true,
       "subLayers": []
-      },
+    },
     "faults": {
       "label": "Faults",
       "hasOpacity": true,
       "defaultVisible": false,
-      "defaultOpacity": null,
+      "defaultOpacity": 0.65,
       "pattern": "fault|dyke|dike|throw|plane|fracture|slip"
     }
+
   },
   "sources": [
     {
