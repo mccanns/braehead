@@ -140,6 +140,7 @@ function buildLayerGroups(rootObj, layersCfg, savedPrefs) {
         label: s.label,
         color: s.color || null,
         regex: s.pattern ? new RegExp(s.pattern, 'i') : null,
+        defaultVisible: s.defaultVisible,
         isFallback: Boolean(s.isFallback)
       }));
     } else if (d.key === 'roads') {
@@ -149,16 +150,41 @@ function buildLayerGroups(rootObj, layersCfg, savedPrefs) {
       ];
     }
 
-    const children = subDefs.map((s) => ({
-      key: s.key,
-      label: s.label,
-      color: s.color,
-      regex: s.regex,
-      isFallback: s.isFallback,
-      defaultVisible: true,
-      visible: typeof savedSubs[s.key] === 'boolean' ? savedSubs[s.key] : true,
-      meshes: []
-    }));
+    const isExclusive = Boolean(u.exclusive);
+    const children = subDefs.map((s, si) => {
+      const childDefVis = s.defaultVisible !== undefined
+        ? Boolean(s.defaultVisible)
+        : (isExclusive ? si === 0 : true);
+      return {
+        key: s.key,
+        label: s.label,
+        color: s.color,
+        regex: s.regex,
+        isFallback: s.isFallback,
+        defaultVisible: childDefVis,
+        visible: typeof savedSubs[s.key] === 'boolean' ? savedSubs[s.key] : childDefVis,
+        meshes: []
+      };
+    });
+
+    return {
+      key: d.key,
+      label: u.label || d.fallback,
+      subLabel: u.subLabel || 'Seams',
+      exclusive: isExclusive,
+      hasOpacity: u.hasOpacity !== undefined ? Boolean(u.hasOpacity) : d.hasOpacity,
+      defaultVisible: initVis,
+      cfgDefaultOpacity: typeof u.defaultOpacity === 'number' ? u.defaultOpacity : null,
+      defaultOpacity: typeof u.defaultOpacity === 'number' ? u.defaultOpacity : 1.0,
+      visible: savedL && typeof savedL.visible === 'boolean' ? savedL.visible : initVis,
+      savedOpacity: savedL && typeof savedL.opacity === 'number' ? savedL.opacity : null,
+      opacity: 1.0,
+      regex: new RegExp(u.pattern || d.pat, 'i'),
+      expanded: isExclusive,
+      children,
+      meshes: [],
+      materials: []
+    };
 
     return {
       key: d.key,
@@ -184,7 +210,9 @@ function buildLayerGroups(rootObj, layersCfg, savedPrefs) {
 
   rootObj.traverse((node) => {
     if (!node.isMesh) return;
-    const tag = `${node.name || ''} ${(node.parent && node.parent.name) || ''} ${(node.material && node.material.name) || ''}`;
+    const p1 = (node.parent && node.parent.name) || '';
+    const p2 = (node.parent && node.parent.parent && node.parent.parent.name) || '';
+    const tag = `${node.name || ''} ${p1} ${p2} ${(node.material && node.material.name) || ''}`;
     box.setFromObject(node);
     box.getSize(size);
     const isVerticalShaft = !box.isEmpty() && size.y > 15 && size.y > Math.max(size.x, size.z) * 3.5;
@@ -428,7 +456,8 @@ AFRAME.registerComponent('dual-mode-navigator', {
       const inVr = isHeadsetPresenting();
       const extraSubRows = this.layerGroups.reduce((acc, l) => {
         if (l.expanded && l.children && l.children.length > 0) {
-          return acc + Math.ceil(l.children.length / 2);
+          const cols = l.exclusive ? 1 : 2;
+          return acc + Math.ceil(l.children.length / cols);
         }
         return acc;
       }, 0);
@@ -495,7 +524,9 @@ AFRAME.registerComponent('dual-mode-navigator', {
           onClick: () => {
             layer.visible = !layer.visible;
             if (hasChildren && layer.visible && layer.children.every((c) => !c.visible)) {
-              layer.children.forEach((c) => { c.visible = true; });
+              layer.children.forEach((c, ci) => {
+                c.visible = layer.exclusive ? (ci === 0) : true;
+              });
             }
             applyLayerState(layer);
             drawUi();
@@ -508,7 +539,7 @@ AFRAME.registerComponent('dual-mode-navigator', {
         uiCtx.fillText(layer.label, 84, y);
 
         if (hasChildren) {
-          const tx = 188, tw = 114, th = 36;
+          const tx = 218, tw = 112, th = 36;
           roundRect(tx, y - 18, tw, th, 8);
           uiCtx.fillStyle = layer.expanded ? '#334155' : 'rgba(51, 65, 85, 0.55)';
           uiCtx.fill();
@@ -518,7 +549,7 @@ AFRAME.registerComponent('dual-mode-navigator', {
           uiCtx.fillStyle = '#e2e8f0';
           uiCtx.font = '600 19px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
           uiCtx.textAlign = 'center';
-          uiCtx.fillText(`${layer.expanded ? '▾' : '▸'} Seams`, tx + tw * 0.5, y);
+          uiCtx.fillText(`${layer.expanded ? '▾' : '▸'} ${layer.subLabel || 'Seams'}`, tx + tw * 0.5, y);
           hitBoxes.push({
             x: tx, y: y - 22, w: tw, h: 44,
             onClick: () => { layer.expanded = !layer.expanded; drawUi(); }
@@ -526,7 +557,7 @@ AFRAME.registerComponent('dual-mode-navigator', {
         }
 
         if (layer.hasOpacity) {
-          const sx = 320, sw = 320;
+          const sx = 348, sw = 292;
           roundRect(sx, y - 7, sw, 14, 7);
           uiCtx.fillStyle = '#334155';
           uiCtx.fill();
@@ -554,26 +585,43 @@ AFRAME.registerComponent('dual-mode-navigator', {
         y += 68;
 
         if (hasChildren && layer.expanded) {
-          const colW = (W - 116) * 0.5;
+          const cols = layer.exclusive ? 1 : 2;
+          const colW = cols === 1 ? (W - 104) : (W - 116) * 0.5;
           layer.children.forEach((sub, si) => {
-            const col = si % 2;
+            const col = si % cols;
             const cx = 72 + col * (colW + 16);
             const active = layer.visible && sub.visible;
 
-            roundRect(cx, y - 15, 30, 30, 6);
-            uiCtx.fillStyle = active ? cfg.popup.accentColor : '#334155';
-            uiCtx.fill();
-            uiCtx.lineWidth = 2;
-            uiCtx.strokeStyle = active ? '#7dd3fc' : '#64748b';
-            uiCtx.stroke();
-            if (active) {
-              uiCtx.strokeStyle = '#0f172a';
-              uiCtx.lineWidth = 3.5;
+            if (layer.exclusive) {
               uiCtx.beginPath();
-              uiCtx.moveTo(cx + 7, y);
-              uiCtx.lineTo(cx + 13, y + 6);
-              uiCtx.lineTo(cx + 23, y - 7);
+              uiCtx.arc(cx + 15, y, 14, 0, Math.PI * 2);
+              uiCtx.fillStyle = '#334155';
+              uiCtx.fill();
+              uiCtx.lineWidth = 2.5;
+              uiCtx.strokeStyle = active ? cfg.popup.accentColor : '#64748b';
               uiCtx.stroke();
+              if (active) {
+                uiCtx.beginPath();
+                uiCtx.arc(cx + 15, y, 7, 0, Math.PI * 2);
+                uiCtx.fillStyle = cfg.popup.accentColor;
+                uiCtx.fill();
+              }
+            } else {
+              roundRect(cx, y - 15, 30, 30, 6);
+              uiCtx.fillStyle = active ? cfg.popup.accentColor : '#334155';
+              uiCtx.fill();
+              uiCtx.lineWidth = 2;
+              uiCtx.strokeStyle = active ? '#7dd3fc' : '#64748b';
+              uiCtx.stroke();
+              if (active) {
+                uiCtx.strokeStyle = '#0f172a';
+                uiCtx.lineWidth = 3.5;
+                uiCtx.beginPath();
+                uiCtx.moveTo(cx + 7, y);
+                uiCtx.lineTo(cx + 13, y + 6);
+                uiCtx.lineTo(cx + 23, y - 7);
+                uiCtx.stroke();
+              }
             }
 
             let labelX = cx + 42;
@@ -596,7 +644,10 @@ AFRAME.registerComponent('dual-mode-navigator', {
             hitBoxes.push({
               x: cx - 4, y: y - 22, w: colW, h: 44,
               onClick: () => {
-                if (!layer.visible) {
+                if (layer.exclusive) {
+                  layer.visible = true;
+                  layer.children.forEach((c) => { c.visible = (c === sub); });
+                } else if (!layer.visible) {
                   layer.visible = true;
                   layer.children.forEach((c) => { c.visible = (c === sub); });
                 } else {
@@ -610,7 +661,7 @@ AFRAME.registerComponent('dual-mode-navigator', {
               }
             });
 
-            if (col === 1 || si === layer.children.length - 1) {
+            if (col === cols - 1 || si === layer.children.length - 1) {
               y += 52;
             }
           });
