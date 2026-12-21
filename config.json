@@ -2,7 +2,7 @@
   "_comment": "Configuration for the Braehead / Millholm Gorge Coal Seams VR & Desktop 3D Viewer",
   "model": {
     "url": "braehead_quest.glb",
-    "version": "2026-12-20-5"
+    "version": "2026-12-21-3"
   },
   "graphics": {
     "antialias": true,
@@ -16,6 +16,14 @@
     "tabletopLabel": "Tabletop View",
     "desktop": {
       "camPos": { "x": 0.799, "y": 1.167, "z": -1.482 },
+      "orbit": {
+        "tx": 0.204,
+        "ty": 0.903,
+        "tz": -1.373,
+        "theta": 1.752,
+        "phi": 1.159,
+        "radius": 0.66
+      },
       "mineScale": 0.0016
     },
     "tabletop": {
@@ -114,6 +122,32 @@
       "title": "Scottish Remote Sensing Portal",
       "description": "Bare-earth LiDAR DTM used to model the White Cart Water gorge",
       "url": "https://gov.scot"
+    }
+  ],
+  "bookmarks": [
+    {
+      "label": "Millholm",
+      "mode": "tabletop",
+      "orbit": {
+        "tx": 0.165,
+        "ty": 0.915,
+        "tz": -1.343,
+        "theta": 1.602,
+        "phi": 1.007,
+        "radius": 0.309
+      }
+    },
+    {
+      "label": "simshill",
+      "mode": "tabletop",
+      "orbit": {
+        "tx": 0.408,
+        "ty": 0.939,
+        "tz": -1.223,
+        "theta": 2.594,
+        "phi": 0.905,
+        "radius": 0.332
+      }
     }
   ]
 }

@@ -1,5 +1,5 @@
 const DEFAULT_CONFIG = {
-  model: { url: 'aikenhead_mine_quest.glb', version: '1' },
+  model: { url: 'braehead_quest.glb', version: '1' },
   graphics: {
     antialias: true,
     framebufferScaleFactor: 1.3,
@@ -308,11 +308,11 @@ AFRAME.registerComponent('dual-mode-navigator', {
     this.prevDist = 0;
 
     const amb = document.createElement('a-entity');
-    amb.setAttribute('light', 'type: ambient; color: #ffffff; intensity: 0.55');
+    amb.setAttribute('light', 'type: ambient; color: #ffffff; intensity: 0.95');
     scene.appendChild(amb);
 
     const dir = document.createElement('a-entity');
-    dir.setAttribute('light', 'type: directional; color: #ffffff; intensity: 0.65');
+    dir.setAttribute('light', 'type: directional; color: #ffffff; intensity: 0.8');
     dir.setAttribute('position', '1 3 2');
     scene.appendChild(dir);
 
@@ -431,23 +431,29 @@ AFRAME.registerComponent('dual-mode-navigator', {
       } else {
         layer.meshes.forEach((m) => { m.visible = layer.visible && partAllowed(m); });
       }
-      const op = layer.hasOpacity ? layer.opacity : 1.0;
-      const isOverlay = layer.key !== 'surface';
-      layer.materials.forEach((mat) => {
-        mat.opacity = op;
-        mat.transparent = op < 0.999;
-        mat.depthWrite = op >= 0.999;
-        const mName = `${mat.name || ''}`;
-        const isOutcrop = layer.key === 'mine' && /outcrop/i.test(mName);
-        if (isOutcrop || layer.key === 'faults') {
-          mat.polygonOffset = true;
-          mat.polygonOffsetFactor = -2;
-          mat.polygonOffsetUnits = -2;
-        } else {
-          mat.polygonOffset = false;
-        }
-        mat.needsUpdate = true;
-      });
+     const op = layer.hasOpacity ? layer.opacity : 1.0;
+     layer.materials.forEach((mat) => {
+       mat.opacity = op;
+       mat.transparent = op < 0.999;
+       mat.depthWrite = op >= 0.999;
+       mat.polygonOffset = false;
+       mat.needsUpdate = true;
+     });
+     layer.meshes.forEach((m) => {
+       const tag = `${m.name || ''} ${(m.parent && m.parent.name) || ''}`;
+       const isOutcrop = layer.key === 'mine' && /outcrop/i.test(tag);
+       if (isOutcrop || layer.key === 'faults') {
+         const mats = Array.isArray(m.material) ? m.material : [m.material];
+         mats.forEach((mat) => {
+           if (!mat) return;
+           mat.polygonOffset = true;
+           mat.polygonOffsetFactor = -2;
+           mat.polygonOffsetUnits = -2;
+           mat.needsUpdate = true;
+         });
+       }
+     });
+
     };
 
     let hitBoxes = [];
@@ -1134,6 +1140,13 @@ AFRAME.registerComponent('dual-mode-navigator', {
     const computeMineCenter = () => {
       const v = cfg.views.tabletop;
       const d = cfg.views.desktop || {};
+      if (d.orbit && typeof d.orbit.tx === 'number') {
+        this.orbit.target.set(d.orbit.tx, d.orbit.ty, d.orbit.tz);
+        this.orbit.theta = d.orbit.theta;
+        this.orbit.phi = d.orbit.phi;
+        this.orbit.radius = d.orbit.radius;
+        return;
+      }
       const scale = d.mineScale || v.mineScale;
       const box = new THREE.Box3().setFromObject(this.mineObj);
       if (!box.isEmpty()) {
