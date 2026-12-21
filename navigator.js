@@ -111,17 +111,16 @@ function saveBookmarks(list) {
 function buildLayerGroups(rootObj, layersCfg, savedPrefs) {
   const shaftRe = /shaft|pit|borehole|no1|no2|downcast|upcast|column|tube|winding/i;
   const defaultRoadSeams = [
+    { key: 'smithy', label: 'Smithy', regex: /smithy/i },
+    { key: 'sclutty', label: 'Sclutty', regex: /sclutty/i },
+    { key: 'main', label: 'Main', regex: /main/i },
     { key: 'jewel', label: 'Jewel', regex: /jewel/i },
-    { key: 'upper', label: 'Upper', regex: /upper/i },
-    { key: 'ell', label: 'Ell', regex: /\bell\b|ell_|_ell/i },
-    { key: 'rough', label: 'Rough Main', regex: /rough/i },
-    { key: 'humph', label: 'Humph', regex: /humph/i },
-    { key: 'splint', label: 'Splint & Foot', regex: /splint|foot/i }
+    { key: 'geordies', label: 'Geordies', regex: /geordies/i }
   ];
 
   const defs = [
     { key: 'surface', fallback: 'Surface', hasOpacity: true, defaultVisible: true, pat: 'surface|terrain|ground|dem|dtm|dsm|lidar|sat|hillshade|slope|building|roof|wall' },
-    { key: 'mine', fallback: 'Mine Workings', hasOpacity: true, defaultVisible: true, pat: 'mine|seam|sclutty|smithy|main|jewel|geordies|upper|ell|humph|splint|stoop|room|working|gallery|colliery|underground' },
+    { key: 'mine', fallback: 'Mine Workings', hasOpacity: true, defaultVisible: true, pat: 'mine|seam|smithy|sclutty|main|jewel|geordies|upper|ell|humph|splint|stoop|room|working|gallery|colliery|underground' },
     { key: 'roads', fallback: 'Roads', hasOpacity: false, defaultVisible: true, pat: 'road|roadway|street|lane|avenue|drive|highway|track|footpath|path' },
     { key: 'faults', fallback: 'Faults', hasOpacity: true, defaultVisible: false, pat: 'fault|dyke|dike|throw|plane|fracture|slip' }
   ];
@@ -132,7 +131,6 @@ function buildLayerGroups(rootObj, layersCfg, savedPrefs) {
     const savedSubs = (savedL && savedL.children) || {};
     const initVis = u.defaultVisible !== undefined ? Boolean(u.defaultVisible) : d.defaultVisible;
 
-    // Support custom subLayers in config.json on ANY group, or keep Aikenhead road seams as default
     let subDefs = [];
     if (Array.isArray(u.subLayers)) {
       subDefs = u.subLayers.map((s) => ({
@@ -185,23 +183,6 @@ function buildLayerGroups(rootObj, layersCfg, savedPrefs) {
       meshes: [],
       materials: []
     };
-
-    return {
-      key: d.key,
-      label: u.label || d.fallback,
-      hasOpacity: u.hasOpacity !== undefined ? Boolean(u.hasOpacity) : d.hasOpacity,
-      defaultVisible: initVis,
-      cfgDefaultOpacity: typeof u.defaultOpacity === 'number' ? u.defaultOpacity : null,
-      defaultOpacity: typeof u.defaultOpacity === 'number' ? u.defaultOpacity : 1.0,
-      visible: savedL && typeof savedL.visible === 'boolean' ? savedL.visible : initVis,
-      savedOpacity: savedL && typeof savedL.opacity === 'number' ? savedL.opacity : null,
-      opacity: 1.0,
-      regex: new RegExp(u.pattern || d.pat, 'i'),
-      expanded: false,
-      children,
-      meshes: [],
-      materials: []
-    };
   });
 
   const seenMats = groups.map(() => new Set());
@@ -228,7 +209,6 @@ function buildLayerGroups(rootObj, layersCfg, savedPrefs) {
 
     groups[idx].meshes.push(node);
 
-    // Route into child sub-toggles if this group defines children
     if (groups[idx].children.length > 0) {
       const fallbackChild = groups[idx].children.find((c) => c.isFallback);
       let matchedChild = null;
@@ -257,7 +237,7 @@ function buildLayerGroups(rootObj, layersCfg, savedPrefs) {
   });
 
   groups.forEach((g) => {
-    g.children = g.children.filter((c) => c.meshes.length > 0);
+    g.children = g.children.filter((c) => c.meshes.length > 0 || Boolean(c.color));
     const glbOp = g.materials.length > 0 && typeof g.materials[0].opacity === 'number' ? g.materials[0].opacity : 1.0;
     g.defaultOpacity = g.cfgDefaultOpacity !== null ? g.cfgDefaultOpacity : glbOp;
     g.opacity = g.savedOpacity !== null ? g.savedOpacity : g.defaultOpacity;
@@ -265,6 +245,7 @@ function buildLayerGroups(rootObj, layersCfg, savedPrefs) {
 
   return groups.filter((g) => g.meshes.length > 0);
 }
+
 
 AFRAME.registerComponent('dual-mode-navigator', {
   init: async function () {
@@ -454,16 +435,23 @@ AFRAME.registerComponent('dual-mode-navigator', {
     const drawUi = () => {
       const W = uiCanvas.width;
       const inVr = isHeadsetPresenting();
-      const extraSubRows = this.layerGroups.reduce((acc, l) => {
-        if (l.expanded && l.children && l.children.length > 0) {
-          const cols = l.exclusive ? 1 : 2;
-          return acc + Math.ceil(l.children.length / cols);
+      const pad = 32;
+
+      // Calculate exact dynamic height so there is no dead space at the bottom
+      let calcY = 104;
+      this.layerGroups.forEach((layer) => {
+        calcY += 68;
+        if (layer.expanded && layer.children && layer.children.length > 0) {
+          const cols = layer.exclusive ? 1 : 2;
+          const subRows = Math.ceil(layer.children.length / cols);
+          calcY += subRows * 46 + 32;
         }
-        return acc;
-      }, 0);
-      const rows = this.layerGroups.length + (inVr ? 1 : 0);
-      const bmRows = Math.max(1, Math.ceil((this.bookmarks.length + 2) / 3));
-      const H = Math.max(440, 130 + rows * 68 + extraSubRows * 52 + bmRows * 56 + 96);
+      });
+      if (inVr) calcY += 58;
+      const bmCount = this.bookmarks.length + 1 + (!inVr && this.bookmarks.length > 0 ? 1 : 0);
+      const bmRows = Math.max(1, Math.ceil(bmCount / 3));
+      const H = calcY + 28 + bmRows * 54 + 78;
+
       if (uiCanvas.height !== H) {
         uiCanvas.height = H;
         vrPanelEl.object3D.scale.y = (cfg.popup.panelWidth * H) / W;
@@ -481,46 +469,60 @@ AFRAME.registerComponent('dual-mode-navigator', {
 
       hitBoxes = [];
       uiCtx.clearRect(0, 0, W, H);
+
+      // Panel background & border
       roundRect(0, 0, W, H, 24);
-      uiCtx.fillStyle = cfg.popup.bgColor || '#1e293b';
+      uiCtx.fillStyle = cfg.popup.bgColor || '#0f172a';
       uiCtx.fill();
-      uiCtx.lineWidth = 3;
-      uiCtx.strokeStyle = 'rgba(148, 163, 184, 0.55)';
+      uiCtx.lineWidth = 2.5;
+      uiCtx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
       uiCtx.stroke();
 
+      // Header
       uiCtx.fillStyle = '#f8fafc';
-      uiCtx.font = '700 30px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+      uiCtx.font = '700 28px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
       uiCtx.textAlign = 'left';
       uiCtx.textBaseline = 'middle';
-      uiCtx.fillText('Layers & View Bookmarks', 32, 46);
+      uiCtx.fillText('Layers & View Bookmarks', pad, 46);
 
-      uiCtx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
-      uiCtx.lineWidth = 2;
+      uiCtx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+      uiCtx.lineWidth = 1.5;
       uiCtx.beginPath();
-      uiCtx.moveTo(32, 82);
-      uiCtx.lineTo(W - 32, 82);
+      uiCtx.moveTo(pad, 80);
+      uiCtx.lineTo(W - pad, 80);
       uiCtx.stroke();
 
-      let y = 122;
+      let y = 118;
       this.layerGroups.forEach((layer) => {
         const hasChildren = layer.children && layer.children.length > 0;
 
-        roundRect(32, y - 18, 36, 36, 8);
+        // Main checkbox
+        roundRect(pad, y - 17, 34, 34, 8);
         uiCtx.fillStyle = layer.visible ? cfg.popup.accentColor : '#334155';
         uiCtx.fill();
+        uiCtx.lineWidth = 2;
         uiCtx.strokeStyle = layer.visible ? '#7dd3fc' : '#64748b';
         uiCtx.stroke();
         if (layer.visible) {
           uiCtx.strokeStyle = '#0f172a';
-          uiCtx.lineWidth = 4;
+          uiCtx.lineWidth = 3.5;
           uiCtx.beginPath();
-          uiCtx.moveTo(41, y);
-          uiCtx.lineTo(48, y + 8);
-          uiCtx.lineTo(60, y - 8);
+          uiCtx.moveTo(pad + 8, y);
+          uiCtx.lineTo(pad + 15, y + 7);
+          uiCtx.lineTo(pad + 26, y - 8);
           uiCtx.stroke();
         }
+
+        // Layer label
+        const labelX = pad + 48;
+        uiCtx.fillStyle = '#f8fafc';
+        uiCtx.font = '600 24px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+        uiCtx.textAlign = 'left';
+        uiCtx.fillText(layer.label, labelX, y);
+        const labelW = uiCtx.measureText(layer.label).width;
+
         hitBoxes.push({
-          x: 28, y: y - 24, w: hasChildren ? 150 : 260, h: 48,
+          x: pad - 4, y: y - 22, w: labelW + 56, h: 44,
           onClick: () => {
             layer.visible = !layer.visible;
             if (hasChildren && layer.visible && layer.children.every((c) => !c.visible)) {
@@ -533,39 +535,44 @@ AFRAME.registerComponent('dual-mode-navigator', {
           }
         });
 
-        uiCtx.fillStyle = '#f1f5f9';
-        uiCtx.font = '600 25px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
-        uiCtx.textAlign = 'left';
-        uiCtx.fillText(layer.label, 84, y);
-
+        // Sub-layer expand pill (placed dynamically after the label text)
+        let afterLabelX = labelX + labelW + 16;
         if (hasChildren) {
-          const tx = 218, tw = 112, th = 36;
-          roundRect(tx, y - 18, tw, th, 8);
-          uiCtx.fillStyle = layer.expanded ? '#334155' : 'rgba(51, 65, 85, 0.55)';
+          const pillText = `${layer.expanded ? '▾' : '▸'} ${layer.subLabel || 'Filter'}`;
+          uiCtx.font = '600 18px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+          const tw = Math.max(106, Math.ceil(uiCtx.measureText(pillText).width) + 26);
+          const th = 34;
+          const tx = Math.max(255, afterLabelX);
+          roundRect(tx, y - 17, tw, th, 8);
+          uiCtx.fillStyle = layer.expanded ? '#334155' : 'rgba(51, 65, 85, 0.5)';
           uiCtx.fill();
-          uiCtx.lineWidth = 2;
+          uiCtx.lineWidth = 1.5;
           uiCtx.strokeStyle = layer.expanded ? cfg.popup.accentColor : '#64748b';
           uiCtx.stroke();
           uiCtx.fillStyle = '#e2e8f0';
-          uiCtx.font = '600 19px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
           uiCtx.textAlign = 'center';
-          uiCtx.fillText(`${layer.expanded ? '▾' : '▸'} ${layer.subLabel || 'Seams'}`, tx + tw * 0.5, y);
+          uiCtx.fillText(pillText, tx + tw * 0.5, y);
           hitBoxes.push({
             x: tx, y: y - 22, w: tw, h: 44,
             onClick: () => { layer.expanded = !layer.expanded; drawUi(); }
           });
+          afterLabelX = tx + tw + 20;
         }
 
+        // Opacity slider (starts cleanly after the pill)
         if (layer.hasOpacity) {
-          const sx = 348, sw = 292;
-          roundRect(sx, y - 7, sw, 14, 7);
+          const sx = Math.max(412, afterLabelX);
+          const pctReserve = 72;
+          const sw = W - pad - pctReserve - sx;
+          roundRect(sx, y - 6, sw, 12, 6);
           uiCtx.fillStyle = '#334155';
           uiCtx.fill();
-          roundRect(sx, y - 7, sw * layer.opacity, 14, 7);
+          roundRect(sx, y - 6, sw * layer.opacity, 12, 6);
           uiCtx.fillStyle = cfg.popup.accentColor;
           uiCtx.fill();
+
           uiCtx.beginPath();
-          uiCtx.arc(sx + sw * layer.opacity, y, 16, 0, Math.PI * 2);
+          uiCtx.arc(sx + sw * layer.opacity, y, 14, 0, Math.PI * 2);
           uiCtx.fillStyle = '#f8fafc';
           uiCtx.fill();
           uiCtx.lineWidth = 3;
@@ -573,76 +580,95 @@ AFRAME.registerComponent('dual-mode-navigator', {
           uiCtx.stroke();
 
           uiCtx.fillStyle = '#cbd5e1';
-          uiCtx.font = '600 22px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+          uiCtx.font = '600 21px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
           uiCtx.textAlign = 'right';
-          uiCtx.fillText(`${Math.round(layer.opacity * 100)}%`, W - 32, y);
+          uiCtx.fillText(`${Math.round(layer.opacity * 100)}%`, W - pad, y);
 
           hitBoxes.push({
             x: sx - 16, y: y - 24, w: sw + 32, h: 48,
             slider: { layer, sx, sw }
           });
         }
-        y += 68;
 
+        y += 54;
+
+        // Sub-layers card (balanced top/bottom padding & top-to-bottom column order)
         if (hasChildren && layer.expanded) {
           const cols = layer.exclusive ? 1 : 2;
-          const colW = cols === 1 ? (W - 104) : (W - 116) * 0.5;
+          const total = layer.children.length;
+          const subRows = Math.ceil(total / cols);
+          const cardX = pad + 12;
+          const cardW = W - (pad + 12) * 2;
+          const cardTop = y - 14;
+          const cardH = subRows * 46 + 22;
+
+          roundRect(cardX, cardTop, cardW, cardH, 12);
+          uiCtx.fillStyle = 'rgba(15, 23, 42, 0.55)';
+          uiCtx.fill();
+          uiCtx.lineWidth = 1;
+          uiCtx.strokeStyle = 'rgba(148, 163, 184, 0.2)';
+          uiCtx.stroke();
+
+          const colW = (cardW - 28 - (cols - 1) * 16) / cols;
+
           layer.children.forEach((sub, si) => {
-            const col = si % cols;
-            const cx = 72 + col * (colW + 16);
+            const col = cols === 1 ? 0 : Math.floor(si / subRows);
+            const row = cols === 1 ? si : (si % subRows);
+            const cx = cardX + 14 + col * (colW + 16);
+            const cy = cardTop + 34 + row * 46;
             const active = layer.visible && sub.visible;
 
             if (layer.exclusive) {
               uiCtx.beginPath();
-              uiCtx.arc(cx + 15, y, 14, 0, Math.PI * 2);
+              uiCtx.arc(cx + 14, cy, 13, 0, Math.PI * 2);
               uiCtx.fillStyle = '#334155';
               uiCtx.fill();
-              uiCtx.lineWidth = 2.5;
+              uiCtx.lineWidth = 2;
               uiCtx.strokeStyle = active ? cfg.popup.accentColor : '#64748b';
               uiCtx.stroke();
               if (active) {
                 uiCtx.beginPath();
-                uiCtx.arc(cx + 15, y, 7, 0, Math.PI * 2);
+                uiCtx.arc(cx + 14, cy, 6.5, 0, Math.PI * 2);
                 uiCtx.fillStyle = cfg.popup.accentColor;
                 uiCtx.fill();
               }
             } else {
-              roundRect(cx, y - 15, 30, 30, 6);
+              roundRect(cx, cy - 14, 28, 28, 6);
               uiCtx.fillStyle = active ? cfg.popup.accentColor : '#334155';
               uiCtx.fill();
-              uiCtx.lineWidth = 2;
+              uiCtx.lineWidth = 1.5;
               uiCtx.strokeStyle = active ? '#7dd3fc' : '#64748b';
               uiCtx.stroke();
               if (active) {
                 uiCtx.strokeStyle = '#0f172a';
-                uiCtx.lineWidth = 3.5;
+                uiCtx.lineWidth = 3;
                 uiCtx.beginPath();
-                uiCtx.moveTo(cx + 7, y);
-                uiCtx.lineTo(cx + 13, y + 6);
-                uiCtx.lineTo(cx + 23, y - 7);
+                uiCtx.moveTo(cx + 6, cy);
+                uiCtx.lineTo(cx + 12, cy + 6);
+                uiCtx.lineTo(cx + 22, cy - 6);
                 uiCtx.stroke();
               }
             }
 
-            let labelX = cx + 42;
+            let subTextX = cx + 38;
             if (sub.color) {
               uiCtx.beginPath();
-              uiCtx.arc(cx + 50, y, 8, 0, Math.PI * 2);
+              uiCtx.arc(cx + 46, cy, 8, 0, Math.PI * 2);
               uiCtx.fillStyle = sub.color;
               uiCtx.fill();
               uiCtx.lineWidth = 1.5;
-              uiCtx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+              uiCtx.strokeStyle = 'rgba(255, 255, 255, 0.8)';
               uiCtx.stroke();
-              labelX = cx + 66;
+              subTextX = cx + 62;
             }
 
-            uiCtx.fillStyle = active ? '#e2e8f0' : '#94a3b8';
-            uiCtx.font = '500 22px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+            uiCtx.fillStyle = active ? '#f1f5f9' : '#94a3b8';
+            uiCtx.font = '500 21px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
             uiCtx.textAlign = 'left';
-            uiCtx.fillText(sub.label, labelX, y);
+            uiCtx.fillText(sub.label, subTextX, cy);
 
             hitBoxes.push({
-              x: cx - 4, y: y - 22, w: colW, h: 44,
+              x: cx - 4, y: cy - 22, w: colW, h: 44,
               onClick: () => {
                 if (layer.exclusive) {
                   layer.visible = true;
@@ -660,64 +686,74 @@ AFRAME.registerComponent('dual-mode-navigator', {
                 drawUi();
               }
             });
-
-            if (col === cols - 1 || si === layer.children.length - 1) {
-              y += 52;
-            }
           });
-          y += 8;
+
+          y = cardTop + cardH + 24;
+        } else {
+          y += 14;
         }
       });
 
+
       if (inVr) {
-        roundRect(32, y - 18, 36, 36, 8);
+        roundRect(pad, y - 14, 34, 34, 8);
         uiCtx.fillStyle = showHud ? cfg.popup.accentColor : '#334155';
         uiCtx.fill();
         uiCtx.strokeStyle = showHud ? '#7dd3fc' : '#64748b';
         uiCtx.stroke();
         if (showHud) {
           uiCtx.strokeStyle = '#0f172a';
-          uiCtx.lineWidth = 4;
+          uiCtx.lineWidth = 3.5;
           uiCtx.beginPath();
-          uiCtx.moveTo(41, y);
-          uiCtx.lineTo(48, y + 8);
-          uiCtx.lineTo(60, y - 8);
+          uiCtx.moveTo(pad + 8, y + 3);
+          uiCtx.lineTo(pad + 15, y + 10);
+          uiCtx.lineTo(pad + 26, y - 5);
           uiCtx.stroke();
         }
         uiCtx.fillStyle = '#f1f5f9';
-        uiCtx.font = '600 25px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+        uiCtx.font = '600 24px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
         uiCtx.textAlign = 'left';
-        uiCtx.fillText('VR Controls HUD', 84, y);
+        uiCtx.fillText('VR Controls HUD', pad + 48, y + 3);
         hitBoxes.push({
-          x: 28, y: y - 24, w: 300, h: 48,
+          x: pad - 4, y: y - 20, w: 300, h: 44,
           onClick: () => { showHud = !showHud; this.hudEl.setAttribute('visible', showHud); drawUi(); }
         });
-        y += 48;
+        y += 52;
       }
 
-      let bx = 32;
-      const bw = 222, bh = 44, gap = 14;
+      // Divider before Bookmarks
+      uiCtx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+      uiCtx.lineWidth = 1.5;
+      uiCtx.beginPath();
+      uiCtx.moveTo(pad, y);
+      uiCtx.lineTo(W - pad, y);
+      uiCtx.stroke();
+      y += 20;
+
+      // Bookmarks pills
+      let bx = pad;
+      const bw = 222, bh = 42, gap = 14;
       const placePill = (label, bg, border, onClick, onDel) => {
-        if (bx + bw > W - 28) { bx = 32; y += bh + 12; }
-        const mainW = onDel ? bw - 38 : bw;
+        if (bx + bw > W - pad + 4) { bx = pad; y += bh + 12; }
+        const mainW = onDel ? bw - 36 : bw;
         roundRect(bx, y, mainW, bh, 10);
         uiCtx.fillStyle = bg;
         uiCtx.fill();
-        uiCtx.lineWidth = 2;
+        uiCtx.lineWidth = 1.5;
         uiCtx.strokeStyle = border;
         uiCtx.stroke();
         uiCtx.fillStyle = '#f8fafc';
-        uiCtx.font = '600 21px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+        uiCtx.font = '600 20px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
         uiCtx.textAlign = 'center';
         uiCtx.fillText(label, bx + mainW * 0.5, y + bh * 0.5);
         hitBoxes.push({ x: bx, y, w: mainW, h: bh, onClick });
         if (onDel) {
-          roundRect(bx + mainW + 4, y, 34, bh, 8);
+          roundRect(bx + mainW + 4, y, 32, bh, 8);
           uiCtx.fillStyle = '#475569';
           uiCtx.fill();
           uiCtx.fillStyle = '#f8fafc';
-          uiCtx.fillText('×', bx + mainW + 21, y + bh * 0.5);
-          hitBoxes.push({ x: bx + mainW + 4, y, w: 34, h: bh, onClick: onDel });
+          uiCtx.fillText('×', bx + mainW + 20, y + bh * 0.5);
+          hitBoxes.push({ x: bx + mainW + 4, y, w: 32, h: bh, onClick: onDel });
         }
         bx += bw + gap;
       };
@@ -745,17 +781,18 @@ AFRAME.registerComponent('dual-mode-navigator', {
         });
       }
 
-      y += bh + 22;
-      const actW = (W - 78) * 0.5;
-      roundRect(32, y, actW, 48, 10);
+      // Bottom action buttons
+      y += bh + 20;
+      const actW = (W - pad * 2 - 14) * 0.5;
+      roundRect(pad, y, actW, 46, 10);
       uiCtx.fillStyle = cfg.popup.saveColor || '#16a34a';
       uiCtx.fill();
       uiCtx.fillStyle = '#ffffff';
-      uiCtx.font = '700 22px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+      uiCtx.font = '700 21px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
       uiCtx.textAlign = 'center';
-      uiCtx.fillText('Save Default', 32 + actW * 0.5, y + 24);
+      uiCtx.fillText('Save Default', pad + actW * 0.5, y + 23);
       hitBoxes.push({
-        x: 32, y, w: actW, h: 48,
+        x: pad, y, w: actW, h: 46,
         onClick: () => {
           const payload = { showHud, layers: {} };
           this.layerGroups.forEach((l) => {
@@ -773,16 +810,13 @@ AFRAME.registerComponent('dual-mode-navigator', {
         }
       });
 
-      roundRect(32 + actW + 14, y, actW, 48, 10);
+      roundRect(pad + actW + 14, y, actW, 46, 10);
       uiCtx.fillStyle = cfg.popup.resetColor || '#dc2626';
       uiCtx.fill();
       uiCtx.fillStyle = '#ffffff';
-      uiCtx.fillText('Reset Defaults', 32 + actW + 14 + actW * 0.5, y + 24);
+      uiCtx.fillText('Reset Defaults', pad + actW + 14 + actW * 0.5, y + 23);
       hitBoxes.push({
-        x: 32 + actW + 14,
-        y,
-        w: actW,
-        h: 48,
+        x: pad + actW + 14, y, w: actW, h: 46,
         onClick: () => {
           try {
             window.localStorage.removeItem(DEFAULTS_KEY);
@@ -805,6 +839,8 @@ AFRAME.registerComponent('dual-mode-navigator', {
 
       vrTex.needsUpdate = true;
     };
+
+
     const handleCanvasPointer = (cx, cy, phase) => {
       if (phase === 'up') {
         activeSlider = null;
@@ -1309,19 +1345,21 @@ AFRAME.registerComponent('dual-mode-navigator', {
       const canvas = scene.canvas || (scene.renderer && scene.renderer.domElement);
       if (!canvas) return;
       let ptrDown = false, ptrBtn = 0, lastX = 0, lastY = 0, pinchDist = 0, pinchMidX = 0, pinchMidY = 0;
+      let lastTapTime = 0, lastTapX = 0, lastTapY = 0;
       canvas.style.touchAction = 'none';
       canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
       const focusRay = new THREE.Raycaster();
       const focusNdc = new THREE.Vector2();
-      canvas.addEventListener('dblclick', (e) => {
+      const focusAtClientPoint = (clientX, clientY) => {
         if (isHeadsetPresenting()) return;
         if (this.mode !== 'tabletop') {
           this.applyDefaultView();
           return;
         }
         const rect = canvas.getBoundingClientRect();
-        focusNdc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-        focusNdc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        focusNdc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+        focusNdc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
         const threeCam = camEl.getObject3D('camera');
         if (!threeCam) return;
         threeCam.updateMatrixWorld(true);
@@ -1344,6 +1382,10 @@ AFRAME.registerComponent('dual-mode-navigator', {
         } else {
           this.applyDefaultView();
         }
+      };
+
+      canvas.addEventListener('dblclick', (e) => {
+        focusAtClientPoint(e.clientX, e.clientY);
       });
       canvas.addEventListener('pointerdown', (e) => { if (!isHeadsetPresenting()) { ptrDown = true; ptrBtn = e.button; lastX = e.clientX; lastY = e.clientY; } });
       window.addEventListener('pointerup', () => { ptrDown = false; });
@@ -1374,13 +1416,28 @@ AFRAME.registerComponent('dual-mode-navigator', {
         }
       }, { passive: false });
       canvas.addEventListener('touchstart', (e) => {
-        if (e.touches.length === 2) {
+        if (e.touches.length === 1 && !isHeadsetPresenting()) {
+          const now = Date.now();
+          const tx = e.touches[0].clientX;
+          const ty = e.touches[0].clientY;
+          if (now - lastTapTime < 320 && Math.hypot(tx - lastTapX, ty - lastTapY) < 28) {
+            e.preventDefault();
+            ptrDown = false;
+            lastTapTime = 0;
+            focusAtClientPoint(tx, ty);
+            return;
+          }
+          lastTapTime = now;
+          lastTapX = tx;
+          lastTapY = ty;
+        } else if (e.touches.length === 2) {
+          lastTapTime = 0;
           ptrDown = false;
           pinchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
           pinchMidX = (e.touches[0].clientX + e.touches[1].clientX) * 0.5;
           pinchMidY = (e.touches[0].clientY + e.touches[1].clientY) * 0.5;
         }
-      }, { passive: true });
+      }, { passive: false });
       canvas.addEventListener('touchmove', (e) => {
         if (isHeadsetPresenting() || e.touches.length !== 2) return;
         const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);

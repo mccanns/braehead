@@ -8,7 +8,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <title>Cathcart Coals — 3D &amp; VR Viewer</title>
   <script src="./aframe.min.js"></script>
-  <script src="./navigator.js?v=10"></script>
+  <script src="./navigator.js?v=11"></script>
   <style>
     html, body {
       position: fixed;
@@ -52,17 +52,19 @@
     #ui-bar button.active { background: #0284c7; border-color: #7dd3fc; color: #ffffff; }
     #ui-canvas-2d {
       position: fixed;
-      top: calc(max(14px, env(safe-area-inset-top)) + 46px);
+      top: calc(max(14px, env(safe-area-inset-top)) + 48px);
       left: max(14px, env(safe-area-inset-left));
-      width: min(340px, calc(100vw - 28px));
+      width: min(370px, calc(100vw - 28px));
       height: auto;
       z-index: 9999;
       display: none;
-      border-radius: 14px;
-      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
+      border-radius: 16px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.72);
       touch-action: none;
       cursor: pointer;
     }
+
     #sources-panel {
       position: fixed;
       top: calc(max(14px, env(safe-area-inset-top)) + 46px);
@@ -196,7 +198,7 @@
     </div>
     <div id="sources-list"></div>
   </div>
-  <div id="ui-hint">Drag: Orbit · Right-Drag / Shift: Pan · Scroll: Zoom · Double-Click: Reset</div>
+  <div id="ui-hint">Drag: Orbit · Right-Drag / Shift: Pan · Scroll: Zoom · Double-Click: Focus</div>
   <div id="touch-stick"><div id="touch-knob"></div></div>
   <div id="touch-lift">
     <button id="btn-fly-up" type="button">▲</button>
