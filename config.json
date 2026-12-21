@@ -2,7 +2,7 @@
   "_comment": "Configuration for the Braehead / Millholm Gorge Coal Seams VR & Desktop 3D Viewer",
   "model": {
     "url": "braehead_quest.glb",
-    "version": "2026-12-20-3"
+    "version": "2026-12-20-4"
   },
   "graphics": {
     "antialias": true,
@@ -69,9 +69,9 @@
       "subLabel": "Style",
       "pattern": "surface|terrain|ground|dem|dtm|dsm|lidar|sat|hillshade|slope",
       "subLayers": [
-        { "key": "bare_hs",  "label": "Bare + Hillshade",      "pattern": "Surface_Bare_Hillshade",      "defaultVisible": true },
+        { "key": "bare_hs",  "label": "Bare + Hillshade",      "pattern": "Surface_Bare_Hillshade",      "defaultVisible": false },
         { "key": "bldg_hs",  "label": "Buildings + Hillshade", "pattern": "Surface_Buildings_Hillshade", "defaultVisible": false },
-        { "key": "bldg_sat", "label": "Buildings + Satellite", "pattern": "Surface_Buildings_Satellite", "defaultVisible": false }
+        { "key": "bldg_sat", "label": "Buildings + Satellite", "pattern": "Surface_Buildings_Satellite", "defaultVisible": true }
       ]
     },
     "mine": {
