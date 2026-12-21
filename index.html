@@ -8,7 +8,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <title>Cathcart Coals — 3D &amp; VR Viewer</title>
   <script src="./aframe.min.js"></script>
-  <script src="./navigator.js?v=11"></script>
+  <script src="./navigator.js?v=15"></script>
   <style>
     html, body {
       position: fixed;
@@ -204,12 +204,12 @@
     <button id="btn-fly-up" type="button">▲</button>
     <button id="btn-fly-down" type="button">▼</button>
   </div>
-  <a-scene
-    background="color: #0b1120"
-    renderer="antialias: true; highRefreshRate: true; precision: high"
-    webxr="optionalFeatures: local-floor, bounded-floor, hand-tracking; foveationLevel: 1"
-    device-orientation-permission-ui="enabled: false"
-    dual-mode-navigator>
-  </a-scene>
+<a-scene
+  background="color: #0b1120"
+  renderer="antialias: true; colorManagement: true; toneMapping: aces; exposure: 0.88; highRefreshRate: true; precision: high"
+  webxr="optionalFeatures: local-floor, bounded-floor, hand-tracking; foveationLevel: 1"
+  device-orientation-permission-ui="enabled: false"
+  dual-mode-navigator>
+</a-scene>
 </body>
 </html>

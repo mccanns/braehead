@@ -308,11 +308,11 @@ AFRAME.registerComponent('dual-mode-navigator', {
     this.prevDist = 0;
 
     const amb = document.createElement('a-entity');
-    amb.setAttribute('light', 'type: ambient; color: #ffffff; intensity: 0.95');
+    amb.setAttribute('light', 'type: ambient; color: #ffffff; intensity: 0.55');
     scene.appendChild(amb);
 
     const dir = document.createElement('a-entity');
-    dir.setAttribute('light', 'type: directional; color: #ffffff; intensity: 0.8');
+    dir.setAttribute('light', 'type: directional; color: #ffffff; intensity: 0.65');
     dir.setAttribute('position', '1 3 2');
     scene.appendChild(dir);
 

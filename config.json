@@ -12,25 +12,22 @@
   },
   "views": {
     "defaultMode": "tabletop",
-    "humanLabel": "Switch to First Person View",
-    "tabletopLabel": "Switch to Model View",
+    "humanLabel": "First Person View",
+    "tabletopLabel": "Tabletop View",
     "desktop": {
-      "camPos": { "x": 0.76, "y": 1.243, "z": -0.951 },
-      "mineScale": 0.0014
+      "camPos": { "x": 0.799, "y": 1.167, "z": -1.482 },
+      "mineScale": 0.0016
     },
     "tabletop": {
       "minePos": { "x": 0, "y": 0.9, "z": -1.2 },
-      "mineRot": { "x": 0, "y": -25, "z": 0 },
-      "mineScale": 0.0007,
+      "mineRot": { "x": 0, "y": 0, "z": 0 },
+      "mineScale": 0.0008,
       "minScale": 0.0002,
       "maxScale": 0.015
     },
     "human": {
-      "rigPos": { "x": 542.8, "y": 245.1, "z": 177.9 },
-      "rigRotX": -23,
-      "rigRotY": 72,
-      "corridorWalk": false,
-      "corridorEyeHeight": 1.25
+      "rigPos": { "x": -344.5, "y": 26.6, "z": -296.0 },
+      "rigRotY": 135
     }
   },
   "controls": {
