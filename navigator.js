@@ -962,8 +962,8 @@ AFRAME.registerComponent('dual-mode-navigator', {
       }
       if (hint) {
         hint.textContent = this.mode === 'tabletop'
-          ? 'Drag: Orbit · Right-Drag / Shift / WASD: Pan Ground · Q/E: Height · Scroll: Zoom'
-          : 'Drag: Look · WASD / Arrows: Move (Shift: Sprint) · Q/E: Down/Up · Double-Click: Reset';
+          ? 'Drag: Orbit · Right-Drag / Shift / WASD: Pan Ground · Q/E: Height · Scroll: Zoom · Double-Click: Focus'
+          : 'Drag: Look · WASD / Arrows: Move (Shift: Sprint) · Q/E: Down/Up · Double-Click: Move To Point';
       }
     };
 
@@ -1353,10 +1353,6 @@ AFRAME.registerComponent('dual-mode-navigator', {
       const focusNdc = new THREE.Vector2();
       const focusAtClientPoint = (clientX, clientY) => {
         if (isHeadsetPresenting()) return;
-        if (this.mode !== 'tabletop') {
-          this.applyDefaultView();
-          return;
-        }
         const rect = canvas.getBoundingClientRect();
         focusNdc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
         focusNdc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
@@ -1372,13 +1368,22 @@ AFRAME.registerComponent('dual-mode-navigator', {
         const hits = focusRay.intersectObjects(targets, true).filter((h) => h.object.visible);
 
         if (hits.length > 0) {
-          this.orbit.target.copy(hits[0].point);
-          this.orbit.radius = THREE.MathUtils.clamp(
-            Math.min(this.orbit.radius, hits[0].distance * 0.85),
-            0.08,
-            6.0
-          );
-          syncOrbitCamera();
+          const hitPt = hits[0].point;
+          if (this.mode === 'tabletop') {
+            this.orbit.target.copy(hitPt);
+            this.orbit.radius = THREE.MathUtils.clamp(
+              Math.min(this.orbit.radius, hits[0].distance * 0.85),
+              0.08,
+              6.0
+            );
+            syncOrbitCamera();
+          } else {
+            // Move 75% of the horizontal distance toward the clicked point while keeping altitude (Y) constant
+            const dx = hitPt.x - this.rigObj.position.x;
+            const dz = hitPt.z - this.rigObj.position.z;
+            this.rigObj.position.x += dx * 0.75;
+            this.rigObj.position.z += dz * 0.75;
+          }
         } else {
           this.applyDefaultView();
         }
