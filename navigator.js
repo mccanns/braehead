@@ -121,7 +121,7 @@ function buildLayerGroups(rootObj, layersCfg, savedPrefs) {
 
   const defs = [
     { key: 'surface', fallback: 'Surface', hasOpacity: true, defaultVisible: true, pat: 'surface|terrain|ground|dem|dtm|dsm|lidar|sat|hillshade|slope|building|roof|wall' },
-    { key: 'mine', fallback: 'Mine Workings', hasOpacity: true, defaultVisible: true, pat: 'mine|seam|jewel|upper|ell|rough|humph|splint|stoop|room|working|gallery|colliery|underground' },
+    { key: 'mine', fallback: 'Mine Workings', hasOpacity: true, defaultVisible: true, pat: 'mine|seam|sclutty|smithy|main|jewel|geordies|upper|ell|humph|splint|stoop|room|working|gallery|colliery|underground' },
     { key: 'roads', fallback: 'Roads', hasOpacity: false, defaultVisible: true, pat: 'road|roadway|street|lane|avenue|drive|highway|track|footpath|path' },
     { key: 'faults', fallback: 'Faults', hasOpacity: true, defaultVisible: false, pat: 'fault|dyke|dike|throw|plane|fracture|slip' }
   ];

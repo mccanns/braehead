@@ -2,7 +2,7 @@
   "_comment": "Configuration for the Braehead / Millholm Gorge Coal Seams VR & Desktop 3D Viewer",
   "model": {
     "url": "braehead_quest.glb",
-    "version": "2026-12-20-4"
+    "version": "2026-12-20-5"
   },
   "graphics": {
     "antialias": true,
@@ -79,12 +79,12 @@
       "hasOpacity": true,
       "defaultVisible": true,
       "defaultOpacity": 1.00,
-      "pattern": "seam|geordies|rough|main|sclutty|smithy",
+      "pattern": "seam|sclutty|smithy|main|jewel|geordies",
       "subLayers": [
         { "key": "smithy",   "label": "Smithy",   "pattern": "smithy",   "color": "#f5c80f" },
         { "key": "sclutty",  "label": "Sclutty",  "pattern": "sclutty",  "color": "#23b94b" },
         { "key": "main",     "label": "Main",     "pattern": "main",     "color": "#1e78ff" },
-        { "key": "rough",    "label": "Rough",    "pattern": "rough",    "color": "#e12823" },
+        { "key": "jewel",    "label": "Jewel",    "pattern": "jewel",    "color": "#e12823" },
         { "key": "geordies", "label": "Geordies", "pattern": "geordies", "color": "#eb2d9b" }
       ]
     },
