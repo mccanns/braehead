@@ -475,7 +475,7 @@ AFRAME.registerComponent('dual-mode-navigator', {
       this.layerGroups.forEach((layer) => {
         calcY += 68;
         if (layer.expanded && layer.children && layer.children.length > 0) {
-          const cols = layer.exclusive ? 1 : 2;
+          const cols = layer.columns || (layer.exclusive ? 1 : 2);
           const subRows = Math.ceil(layer.children.length / cols);
           const partExtra = (layer.partToggles && layer.partToggles.length > 0) ? 50 : 0;
           calcY += subRows * 46 + 32 + partExtra;
@@ -628,7 +628,7 @@ AFRAME.registerComponent('dual-mode-navigator', {
 
         // Sub-layers card
         if (hasChildren && layer.expanded) {
-          const cols = layer.exclusive ? 1 : 2;
+          const cols = layer.columns || (layer.exclusive ? 1 : 2);
           const total = layer.children.length;
           const subRows = Math.ceil(total / cols);
           const hasParts = layer.partToggles && layer.partToggles.length > 0;

@@ -71,12 +71,15 @@
       "defaultVisible": true,
       "defaultOpacity": 1.0,
       "exclusive": true,
+      "columns": 2,
       "subLabel": "Style",
       "pattern": "surface|terrain|ground|dem|dtm|dsm|lidar|sat|hillshade|slope",
       "subLayers": [
-        { "key": "bare_hs",  "label": "Bare + Hillshade",      "pattern": "Surface_Bare_Hillshade",      "defaultVisible": false },
-        { "key": "bldg_hs",  "label": "Buildings + Hillshade", "pattern": "Surface_Buildings_Hillshade", "defaultVisible": false },
-        { "key": "bldg_sat", "label": "Buildings + Satellite", "pattern": "Surface_Buildings_Satellite", "defaultVisible": true }
+        { "key": "bare_hs",    "label": "Bare + Hillshade",   "pattern": "Surface_Bare_Hillshade",      "defaultVisible": false },
+        { "key": "bare_slope", "label": "Bare + Slope",       "pattern": "Surface_Bare_Slope",          "defaultVisible": false },
+        { "key": "bldg_sat",   "label": "Bldgs + Satellite",  "pattern": "Surface_Buildings_Satellite", "defaultVisible": true },
+        { "key": "bldg_hs",    "label": "Bldgs + Hillshade",  "pattern": "Surface_Buildings_Hillshade", "defaultVisible": false },
+        { "key": "bldg_slope", "label": "Bldgs + Slope",      "pattern": "Surface_Buildings_Slope",     "defaultVisible": false }
       ]
     },
     "mine": {
