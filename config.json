@@ -75,6 +75,7 @@
       "subLabel": "Style",
       "pattern": "surface|terrain|ground|dem|dtm|dsm|lidar|sat|hillshade|slope",
       "subLayers": [
+        { "key": "bare_sat",   "label": "Bare + Satellite",   "pattern": "Surface_Bare_Satellite",      "defaultVisible": false },
         { "key": "bare_hs",    "label": "Bare + Hillshade",   "pattern": "Surface_Bare_Hillshade",      "defaultVisible": false },
         { "key": "bare_slope", "label": "Bare + Slope",       "pattern": "Surface_Bare_Slope",          "defaultVisible": false },
         { "key": "bldg_sat",   "label": "Bldgs + Satellite",  "pattern": "Surface_Buildings_Satellite", "defaultVisible": true },
