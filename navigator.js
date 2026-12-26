@@ -184,6 +184,7 @@ function buildLayerGroups(rootObj, layersCfg, savedPrefs) {
       label: u.label || d.fallback,
       subLabel: u.subLabel || 'Seams',
       exclusive: isExclusive,
+      columns: typeof u.columns === 'number' ? u.columns : null,
       hasOpacity: u.hasOpacity !== undefined ? Boolean(u.hasOpacity) : d.hasOpacity,
       defaultVisible: initVis,
       cfgDefaultOpacity: typeof u.defaultOpacity === 'number' ? u.defaultOpacity : null,

@@ -2,7 +2,7 @@
   "_comment": "Configuration for the Braehead / Millholm Gorge Coal Seams VR & Desktop 3D Viewer",
   "model": {
     "url": "braehead_quest.glb",
-    "version": "2026-12-21-3"
+    "version": "2026-12-25-1"
   },
   "graphics": {
     "antialias": true,
@@ -84,21 +84,23 @@
       ]
     },
     "mine": {
-      "label": "Coal Seams",
+      "label": "Coal Seams & Strata",
       "hasOpacity": true,
       "defaultVisible": true,
-      "defaultOpacity": 1.00,
-      "pattern": "seam|outcrop|sclutty|smithy|main|jewel|geordies",
+      "defaultOpacity": 1.0,
+      "columns": 2,
+      "pattern": "seam|outcrop|sclutty|smithy|main|jewel|geordies|limestone",
       "partToggles": [
-        { "key": "outcrops", "label": "Outcrop Contours", "pattern": "^Outcrop_", "defaultVisible": true },
+        { "key": "outcrops", "label": "Outcrop Contours",  "pattern": "^Outcrop_", "defaultVisible": true },
         { "key": "sheets",   "label": "Underground Seams", "pattern": "^Seam_",    "defaultVisible": true }
       ],
       "subLayers": [
-        { "key": "smithy",   "label": "Smithy",   "pattern": "smithy",   "color": "#f5c80f" },
-        { "key": "sclutty",  "label": "Sclutty",  "pattern": "sclutty",  "color": "#23b94b" },
-        { "key": "main",     "label": "Main",     "pattern": "main",     "color": "#1e78ff" },
-        { "key": "jewel",    "label": "Jewel",    "pattern": "jewel",    "color": "#e12823" },
-        { "key": "geordies", "label": "Geordies", "pattern": "geordies", "color": "#eb2d9b" }
+        { "key": "index limestone", "label": "Index Limestone", "pattern": "index limestone", "color": "#37c3eb" },
+        { "key": "smithy",          "label": "Smithy",          "pattern": "smithy",          "color": "#f5c80f" },
+        { "key": "sclutty",         "label": "Sclutty",         "pattern": "sclutty",         "color": "#23b94b" },
+        { "key": "main",            "label": "Main",            "pattern": "main",            "color": "#1e78ff" },
+        { "key": "jewel",           "label": "Jewel",           "pattern": "jewel",           "color": "#e12823" },
+        { "key": "geordies",        "label": "Geordies",        "pattern": "geordies",        "color": "#eb2d9b" }
       ]
     },
     "roads": {
