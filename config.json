@@ -6,9 +6,9 @@
   },
   "graphics": {
     "antialias": true,
-    "framebufferScaleFactor": 1.3,
+    "framebufferScaleFactor": 1.2,
     "foveationLevel": 1,
-    "maxAnisotropy": 8
+    "maxAnisotropy": 4
   },
   "views": {
     "defaultMode": "tabletop",

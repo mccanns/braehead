@@ -460,6 +460,11 @@ AFRAME.registerComponent('dual-mode-navigator', {
     let hitBoxes = [];
     let activeSlider = null;
     let menuOpen = false;
+    let hoveredTip = null;
+    const PART_TIPS = {
+      outcrops: 'Shows where each seam would meet the ground if there were no soil or boulder clay on top. Where drift covers the rock, the true outcrop lies beneath the surface.',
+      sheets: 'Shows the projected underground seam layer. Because soil and boulder clay thickness varies between boreholes, each seam may end slightly earlier or later than shown.'
+    };
 
     const roundRect = (x, y, w, h, r) => {
       uiCtx.beginPath();
@@ -676,9 +681,14 @@ AFRAME.registerComponent('dual-mode-navigator', {
               uiCtx.font = '600 19px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
               uiCtx.textAlign = 'left';
               uiCtx.fillText(pt.label, px + 36, py);
+              const pLabelW = uiCtx.measureText(pt.label).width;
+
+              const tipText = PART_TIPS[pt.key];
+              const badgeX = px + 36 + pLabelW + 18;
+              const isBadgeHovered = hoveredTip && hoveredTip.key === pt.key;
 
               hitBoxes.push({
-                x: px - 4, y: py - 20, w: pColW, h: 40,
+                x: px - 4, y: py - 20, w: tipText ? (badgeX - px - 14) : pColW, h: 40,
                 onClick: () => {
                   if (!layer.visible) {
                     layer.visible = true;
@@ -690,6 +700,30 @@ AFRAME.registerComponent('dual-mode-navigator', {
                   drawUi();
                 }
               });
+
+              if (tipText) {
+                uiCtx.beginPath();
+                uiCtx.arc(badgeX, py, 12, 0, Math.PI * 2);
+                uiCtx.fillStyle = isBadgeHovered ? '#38bdf8' : '#334155';
+                uiCtx.fill();
+                uiCtx.lineWidth = 1.5;
+                uiCtx.strokeStyle = isBadgeHovered ? '#e0f2fe' : '#94a3b8';
+                uiCtx.stroke();
+
+                uiCtx.fillStyle = isBadgeHovered ? '#0f172a' : '#e2e8f0';
+                uiCtx.font = '700 15px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+                uiCtx.textAlign = 'center';
+                uiCtx.fillText('?', badgeX, py + 0.5);
+
+                hitBoxes.push({
+                  x: badgeX - 18, y: py - 18, w: 36, h: 36,
+                  tip: { key: pt.key, text: tipText, x: badgeX, y: py },
+                  onClick: () => {
+                    hoveredTip = (hoveredTip && hoveredTip.key === pt.key) ? null : { key: pt.key, text: tipText, x: badgeX, y: py };
+                    drawUi();
+                  }
+                });
+              }
             });
 
             // Subtle divider between part toggles and individual seams
@@ -937,6 +971,41 @@ AFRAME.registerComponent('dual-mode-navigator', {
         }
       });
 
+      if (hoveredTip) {
+        const tipW = Math.min(540, W - pad * 2);
+        uiCtx.font = '500 18px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+        const words = hoveredTip.text.split(' ');
+        const lines = [];
+        let line = '';
+        words.forEach((word) => {
+          const test = line ? `${line} ${word}` : word;
+          if (uiCtx.measureText(test).width > tipW - 32) {
+            lines.push(line);
+            line = word;
+          } else {
+            line = test;
+          }
+        });
+        if (line) lines.push(line);
+
+        const tipH = lines.length * 25 + 24;
+        const tipX = THREE.MathUtils.clamp(hoveredTip.x - tipW * 0.5, pad, W - pad - tipW);
+        const tipY = hoveredTip.y + 22;
+
+        roundRect(tipX, tipY, tipW, tipH, 10);
+        uiCtx.fillStyle = 'rgba(15, 23, 42, 0.97)';
+        uiCtx.fill();
+        uiCtx.lineWidth = 1.5;
+        uiCtx.strokeStyle = '#38bdf8';
+        uiCtx.stroke();
+
+        uiCtx.fillStyle = '#f1f5f9';
+        uiCtx.textAlign = 'left';
+        lines.forEach((ln, li) => {
+          uiCtx.fillText(ln, tipX + 16, tipY + 22 + li * 25);
+        });
+      }
+
       vrTex.needsUpdate = true;
     };
 
@@ -968,9 +1037,21 @@ AFRAME.registerComponent('dual-mode-navigator', {
       }
     };
 
+    const setHoverAt = (cx, cy) => {
+      const hit = hitBoxes.find((b) => b.tip && cx >= b.x && cx <= b.x + b.w && cy >= b.y && cy <= b.y + b.h);
+      const nextTip = hit ? hit.tip : null;
+      const prevKey = hoveredTip ? hoveredTip.key : null;
+      const nextKey = nextTip ? nextTip.key : null;
+      if (prevKey !== nextKey) {
+        hoveredTip = nextTip;
+        drawUi();
+      }
+    };
+
       const setMenuOpen = (open) => {
       menuOpen = open;
       activeSlider = null;
+      hoveredTip = null;
       if (open) {
         const srcPanel = document.getElementById('sources-panel');
         const srcBtn = document.getElementById('btn-sources');
@@ -1017,9 +1098,17 @@ AFRAME.registerComponent('dual-mode-navigator', {
       handleCanvasPointer(((e.clientX - r.left) / r.width) * uiCanvas.width, ((e.clientY - r.top) / r.height) * uiCanvas.height, 'down');
     });
     uiCanvas.addEventListener('pointermove', (e) => {
-      if (!activeSlider) return;
       const r = uiCanvas.getBoundingClientRect();
-      handleCanvasPointer(((e.clientX - r.left) / r.width) * uiCanvas.width, ((e.clientY - r.top) / r.height) * uiCanvas.height, 'move');
+      const cx = ((e.clientX - r.left) / r.width) * uiCanvas.width;
+      const cy = ((e.clientY - r.top) / r.height) * uiCanvas.height;
+      if (activeSlider) {
+        handleCanvasPointer(cx, cy, 'move');
+      } else {
+        setHoverAt(cx, cy);
+      }
+    });
+    uiCanvas.addEventListener('pointerleave', () => {
+      if (hoveredTip) { hoveredTip = null; drawUi(); }
     });
     uiCanvas.addEventListener('pointerup', () => handleCanvasPointer(0, 0, 'up'));
     uiCanvas.addEventListener('pointercancel', () => handleCanvasPointer(0, 0, 'up'));
@@ -1572,8 +1661,15 @@ AFRAME.registerComponent('dual-mode-navigator', {
         if (hit && hit.point) {
           rayDot.object3D.position.copy(hit.point);
           rayDot.setAttribute('visible', 'true');
+          if (hit.uv) {
+            setHoverAt(hit.uv.x * uiCanvas.width, (1 - hit.uv.y) * uiCanvas.height);
+          }
           return;
         }
+      }
+      if (menuOpen && isHeadsetPresenting() && hoveredTip) {
+        hoveredTip = null;
+        drawUi();
       }
       rayDot.setAttribute('visible', 'false');
     };
