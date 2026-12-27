@@ -2,7 +2,7 @@
   "_comment": "Configuration for the Braehead / Millholm Gorge Coal Seams VR & Desktop 3D Viewer",
   "model": {
     "url": "braehead_quest.glb",
-    "version": "2026-12-25-1"
+    "version": "2026-12-26-1"
   },
   "graphics": {
     "antialias": true,
@@ -114,9 +114,19 @@
       "hasOpacity": true,
       "defaultVisible": false,
       "defaultOpacity": 0.65,
-      "pattern": "fault|dyke|dike|throw|plane|fracture|slip"
+      "pattern": "fault"
+    },
+    "overburden": {
+      "label": "Overburden (Drift)",
+      "hasOpacity": true,
+      "defaultVisible": false,
+      "defaultOpacity": 0.6,
+      "pattern": "overburden|rockhead",
+      "partToggles": [
+        { "key": "ob_cols", "label": "Borehole Drift",   "pattern": "^Overburden_Columns|^Overburden_Rockhead_Markers", "defaultVisible": true },
+        { "key": "ob_surf", "label": "Rockhead Surface", "pattern": "^Overburden_Rockhead$",                              "defaultVisible": true }
+      ]
     }
-
   },
   "sources": [
     {

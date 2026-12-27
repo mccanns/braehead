@@ -122,7 +122,8 @@ function buildLayerGroups(rootObj, layersCfg, savedPrefs) {
     { key: 'surface', fallback: 'Surface', hasOpacity: true, defaultVisible: true, pat: 'surface|terrain|ground|dem|dtm|dsm|lidar|sat|hillshade|slope|building|roof|wall' },
     { key: 'mine', fallback: 'Mine Workings', hasOpacity: true, defaultVisible: true, pat: 'mine|seam|smithy|sclutty|main|jewel|geordies|upper|ell|humph|splint|stoop|room|working|gallery|colliery|underground' },
     { key: 'roads', fallback: 'Roads', hasOpacity: false, defaultVisible: true, pat: 'road|roadway|street|lane|avenue|drive|highway|track|footpath|path' },
-    { key: 'faults', fallback: 'Faults', hasOpacity: true, defaultVisible: false, pat: 'fault|dyke|dike|throw|plane|fracture|slip' }
+    { key: 'faults', fallback: 'Faults', hasOpacity: true, defaultVisible: false, pat: 'fault|dyke|dike|throw|plane|fracture|slip' },
+    { key: 'overburden', fallback: 'Overburden (Drift)', hasOpacity: true, defaultVisible: false, pat: 'overburden|rockhead' }
   ];
 
     const groups = defs.map((d) => {
@@ -216,7 +217,9 @@ function buildLayerGroups(rootObj, layersCfg, savedPrefs) {
     const isVerticalShaft = !box.isEmpty() && size.y > 15 && size.y > Math.max(size.x, size.z) * 3.5;
 
     let idx = 1;
-    if (groups[3].regex.test(tag)) {
+    if (groups[4] && groups[4].regex.test(tag)) {
+      idx = 4;
+    } else if (groups[3].regex.test(tag)) {
       idx = 3;
     } else if (shaftRe.test(tag) || isVerticalShaft || groups[2].regex.test(tag)) {
       idx = 2;
