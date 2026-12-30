@@ -111,8 +111,10 @@ function saveBookmarks(list) {
 function buildLayerGroups(rootObj, layersCfg, savedPrefs) {
   const shaftRe = /shaft|pit|borehole|no1|no2|downcast|upcast|column|tube|winding/i;
   const defaultRoadSeams = [
-    { key: 'smithy', label: 'Smithy', regex: /smithy/i },
+    { key: 'index', label: 'Index Limestone', regex: /index|limestone/i },
+    { key: 'igneous', label: 'Intrusive Dolerite', regex: /igneous|dolerite/i },
     { key: 'sclutty', label: 'Sclutty', regex: /sclutty/i },
+    { key: 'smithy', label: 'Smithy', regex: /smithy/i },
     { key: 'main', label: 'Main', regex: /main/i },
     { key: 'jewel', label: 'Jewel', regex: /jewel/i },
     { key: 'geordies', label: 'Geordies', regex: /geordies/i }
@@ -120,7 +122,7 @@ function buildLayerGroups(rootObj, layersCfg, savedPrefs) {
 
   const defs = [
     { key: 'surface', fallback: 'Surface', hasOpacity: true, defaultVisible: true, pat: 'surface|terrain|ground|dem|dtm|dsm|lidar|sat|hillshade|slope|building|roof|wall' },
-    { key: 'mine', fallback: 'Mine Workings', hasOpacity: true, defaultVisible: true, pat: 'mine|seam|smithy|sclutty|main|jewel|geordies|upper|ell|humph|splint|stoop|room|working|gallery|colliery|underground' },
+    { key: 'mine', fallback: 'Mine Workings', hasOpacity: true, defaultVisible: true, pat: 'mine|seam|index|limestone|igneous|dolerite|smithy|sclutty|main|jewel|geordies|upper|ell|humph|splint|stoop|room|working|gallery|colliery|underground' },
     { key: 'roads', fallback: 'Roads', hasOpacity: false, defaultVisible: true, pat: 'road|roadway|street|lane|avenue|drive|highway|track|footpath|path' },
     { key: 'faults', fallback: 'Faults', hasOpacity: true, defaultVisible: false, pat: 'fault|dyke|dike|throw|plane|fracture|slip' },
     { key: 'overburden', fallback: 'Overburden (Drift)', hasOpacity: true, defaultVisible: false, pat: 'overburden|rockhead' }
