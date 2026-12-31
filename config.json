@@ -142,29 +142,107 @@
     }
   ],
   "bookmarks": [
-    {
-      "label": "Millholm",
-      "mode": "tabletop",
-      "orbit": {
-        "tx": 0.165,
-        "ty": 0.915,
-        "tz": -1.343,
-        "theta": 1.602,
-        "phi": 1.007,
-        "radius": 0.309
-      }
+  {
+    "label": "Millholm Fault",
+    "mode": "human",
+    "rigPos": {
+      "x": 140.793,
+      "y": 2.438,
+      "z": -43.627
     },
-    {
-      "label": "simshill",
-      "mode": "tabletop",
-      "orbit": {
-        "tx": 0.408,
-        "ty": 0.939,
-        "tz": -1.223,
-        "theta": 2.594,
-        "phi": 0.905,
-        "radius": 0.332
-      }
+    "rigRotX": -28.153,
+    "rigRotY": -147.55
+  },
+  {
+    "label": "Limestone Mines",
+    "mode": "tabletop",
+    "orbit": {
+      "tx": -0.644,
+      "ty": 0.912,
+      "tz": -0.686,
+      "theta": -2.085,
+      "phi": 0.12,
+      "radius": 0.709
     }
-  ]
+  },
+  {
+    "label": "Woods collapse",
+    "mode": "human",
+    "rigPos": {
+      "x": -178.468,
+      "y": 2.831,
+      "z": 86.421
+    },
+    "rigRotX": -12.075,
+    "rigRotY": -118.75
+  },
+  {
+    "label": "Goldenlee Outcro",
+    "mode": "human",
+    "rigPos": {
+      "x": -136.114,
+      "y": 5.976,
+      "z": 66.44
+    },
+    "rigRotX": -24.096,
+    "rigRotY": -96.141
+  },
+  {
+    "label": "Millholm Adit",
+    "mode": "human",
+    "rigPos": {
+      "x": 113.651,
+      "y": 4.341,
+      "z": -79.928
+    },
+    "rigRotX": -8.68,
+    "rigRotY": -295.088
+  },
+  {
+    "label": "Millholm Collaps",
+    "mode": "human",
+    "rigPos": {
+      "x": 141.496,
+      "y": 4.565,
+      "z": -109.751
+    },
+    "rigRotX": -10.716,
+    "rigRotY": -58.012
+  },
+  {
+    "label": "Collapse Adit",
+    "mode": "human",
+    "rigPos": {
+      "x": 153.36,
+      "y": 11.593,
+      "z": -158.076
+    },
+    "rigRotX": -26.614,
+    "rigRotY": -0.666
+  },
+  {
+    "label": "Linn Waterfall",
+    "mode": "tabletop",
+    "orbit": {
+      "tx": -0.56,
+      "ty": 0.904,
+      "tz": -0.748,
+      "theta": 2.24,
+      "phi": 1.083,
+      "radius": 0.155
+    }
+  },
+  {
+    "label": "Court Knowe",
+    "mode": "tabletop",
+    "orbit": {
+      "tx": 0.368,
+      "ty": 0.931,
+      "tz": -1.914,
+      "theta": 1.577,
+      "phi": 0.971,
+      "radius": 0.329
+    }
+  }
+]
 }
