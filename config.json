@@ -95,8 +95,8 @@
         { "key": "sheets",   "label": "Underground Seams", "pattern": "^Seam_",    "defaultVisible": true }
       ],
       "subLayers": [
-        { "key": "index limestone",   "label": "Cowglen Limestone",  "pattern": "index limestone",   "color": "#38bdf8" },
-        { "key": "igneous intrusion", "label": "Intrusive Dolerite", "pattern": "igneous intrusion", "color": "#dc2626" },
+        { "key": "index limestone",   "label": "Cowglen Limestone",  "pattern": "index[_\\s]limestone",   "color": "#38bdf8" },
+        { "key": "igneous intrusion", "label": "Intrusive Dolerite", "pattern": "igneous[_\\s]intrusion", "color": "#dc2626" },
         { "key": "sclutty",           "label": "Sclutty",            "pattern": "sclutty",           "color": "#16a34a" },
         { "key": "smithy",            "label": "Smithy",             "pattern": "smithy",            "color": "#facc15" },
         { "key": "main",              "label": "Main",               "pattern": "main",              "color": "#2563eb" },
