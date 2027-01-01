@@ -213,7 +213,8 @@ function buildLayerGroups(rootObj, layersCfg, savedPrefs) {
     if (!node.isMesh) return;
     const p1 = (node.parent && node.parent.name) || '';
     const p2 = (node.parent && node.parent.parent && node.parent.parent.name) || '';
-    const tag = `${node.name || ''} ${p1} ${p2} ${(node.material && node.material.name) || ''}`;
+    const p3 = (node.parent && node.parent.parent && node.parent.parent.parent && node.parent.parent.parent.name) || '';
+    const tag = `${node.name || ''} ${p1} ${p2} ${p3} ${(node.material && node.material.name) || ''}`;
     box.setFromObject(node);
     box.getSize(size);
     const isVerticalShaft = !box.isEmpty() && size.y > 15 && size.y > Math.max(size.x, size.z) * 3.5;
@@ -314,13 +315,18 @@ AFRAME.registerComponent('dual-mode-navigator', {
     this.prevDist = 0;
 
     const amb = document.createElement('a-entity');
-    amb.setAttribute('light', 'type: ambient; color: #ffffff; intensity: 0.95');
+    amb.setAttribute('light', 'type: ambient; color: #ffffff; intensity: 0.85');
     scene.appendChild(amb);
 
     const dir = document.createElement('a-entity');
-    dir.setAttribute('light', 'type: directional; color: #ffffff; intensity: 0.8');
+    dir.setAttribute('light', 'type: directional; color: #ffffff; intensity: 0.85');
     dir.setAttribute('position', '1 3 2');
     scene.appendChild(dir);
+
+    const underDir = document.createElement('a-entity');
+    underDir.setAttribute('light', 'type: directional; color: #e2e8f0; intensity: 0.75');
+    underDir.setAttribute('position', '-1 -3 -2');
+    scene.appendChild(underDir);
 
     const mineEl = document.createElement('a-entity');
     mineEl.id = 'mineModel';
@@ -424,7 +430,10 @@ AFRAME.registerComponent('dual-mode-navigator', {
     const applyLayerState = (layer) => {
       const partAllowed = (mesh) => {
         if (!layer.partToggles || layer.partToggles.length === 0) return true;
-        const tag = `${mesh.name || ''} ${(mesh.parent && mesh.parent.name) || ''}`;
+        const p1 = (mesh.parent && mesh.parent.name) || '';
+        const p2 = (mesh.parent && mesh.parent.parent && mesh.parent.parent.name) || '';
+        const p3 = (mesh.parent && mesh.parent.parent && mesh.parent.parent.parent && mesh.parent.parent.parent.name) || '';
+        const tag = `${mesh.name || ''} ${p1} ${p2} ${p3}`;
         const matched = layer.partToggles.find((pt) => pt.regex.test(tag));
         return matched ? matched.visible : true;
       };
